@@ -827,6 +827,7 @@ local gui = element("ScreenGui", {
 }, nil)
 gui:SetAttribute("JokerHub",true)
 gui:SetAttribute("Version","v001")
+gui:SetAttribute("Build","b54f1c9ea90f")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
