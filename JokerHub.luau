@@ -154,13 +154,16 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v001",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v002",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
 	{"box",393.9837,235.05,8.2826,1.65,0.825,"17100D","",-135,1,"",0},
 	{"box",393.9837,240.3,8.2826,1.65,0.825,"17100D","",135,1,"",0},
 	{"hit",264,217,153,43,10,"settings","ปรับแต่ง UI"},
+	{"box",429,217,138,43,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",434,217,128,43,"เชื่อมเว็บ",14,"FAF9F7","bold","center",0,"webStatus"},
+	{"hit",429,217,138,43,10,"web","เชื่อมเว็บ"},
 	{"box",234,305,224,100,15,"1D1D21","303035",0,1,"",0},
 	{"box",255,337,36,36,10,"352419","",0,1,"",0},
 	{"box",263.335,354.0417,5.1633,1.9167,0.9583,"FF9952","",0,1,"",0},
@@ -418,7 +421,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v001",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v002",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -535,12 +538,12 @@ local shapes = {
 	{"txt",62,93,179,22,"ANIME ADVENTURE",12,"FFC091","bold","left",0,""},
 	{"txt",34,113,123,49,"JOKER",31,"FAF9F7","black","left",0,""},
 	{"txt",155,113,94,49,"HUB",31,"FF782D","black","left",0,""},
-	{"box",36,178,145,43,10,"FF9952","",0,1,"FF782D",75},
-	{"txt",41,178,109,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
-	{"box",150.821,198.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
-	{"box",157.9837,196.05,8.2826,1.65,0.825,"17100D","",-135,1,"",0},
-	{"box",157.9837,201.3,8.2826,1.65,0.825,"17100D","",135,1,"",0},
-	{"hit",36,178,145,43,10,"settings","ปรับแต่ง UI"},
+	{"box",36,178,95,43,10,"FF9952","",0,1,"FF782D",75},
+	{"txt",41,178,85,43,"ตั้งค่า",16,"17100D","bold","center",0,""},
+	{"hit",36,178,95,43,10,"settings","ตั้งค่า"},
+	{"box",139,178,108,43,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",144,178,98,43,"เชื่อมเว็บ",14,"FAF9F7","bold","center",0,"webStatus"},
+	{"hit",139,178,108,43,10,"web","เชื่อมเว็บ"},
 	{"box",17,256,126,92,15,"1D1D21","303035",0,1,"",0},
 	{"box",28.7847,281.1854,4.3888,1.6292,0.8146,"FF9952","",0,1,"",0},
 	{"box",30.5753,278.3521,7.1827,1.6292,0.8146,"FF9952","",-63.4349,1,"",0},
@@ -782,21 +785,225 @@ local shapes = {
 	{"hit",221,384,161,46,10,"confirm","ปิด HUB"},
 }
 local wide = {
-	home = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,14,228,229,230,14,231},
-	kai = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,232,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,233,234,235,236,237,53,238,239,240,241,242,243,244,245,246,247,248,249,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266},
-	settings = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,267,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,233,234,235,236,237,53,54,55,56,57,58,59,60,61,62,63,64,65,268,269,270,271,272,273,274,275,73,74,75,76,77,78,79,80,81,82,83,84,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,225,307,308,14,228,309,310,14,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,10,326,327,14,15,328,329,14,330,331,332,333,334,335,336,337,338,339},
-	keys = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,340,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,233,234,235,236,237,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,341,342,343,344,345,346,347,348,349,350,351,84,352,353,354,355,356,357,358,359,360,361,362,14,363,364,365,366,367,368,369,370,371,372,373,14,374,375,376,377,378,379,380,381,382,383,384,14,385,386,387,388,389,390,391,392,393,394},
-	mini = {395,396,397,398,399,400,401},
-	dialog = {402,403,404,405,406,407,408,409,410,411,412,413,414,415,416},
+	home = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,14,231,232,233,14,234},
+	kai = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,235,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,236,237,238,239,240,53,241,242,243,244,245,246,247,248,249,250,251,252,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269},
+	settings = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,270,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,236,237,238,239,240,53,54,55,56,57,58,59,60,61,62,63,64,65,271,272,273,274,275,276,277,278,73,74,75,76,77,78,79,80,81,82,83,84,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,228,310,311,14,231,312,313,14,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,10,329,330,14,15,331,332,14,333,334,335,336,337,338,339,340,341,342},
+	keys = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,343,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,236,237,238,239,240,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,344,345,346,347,348,349,350,351,352,353,354,84,355,356,357,358,359,360,361,362,363,364,365,14,366,367,368,369,370,371,372,373,374,375,376,14,377,378,379,380,381,382,383,384,385,386,387,14,388,389,390,391,392,393,394,395,396,397},
+	mini = {398,399,400,401,402,403,404},
+	dialog = {405,406,407,408,409,410,411,412,413,414,415,416,417,418,419},
 }
 local tall = {
-	home = {417,418,33,34,35,36,37,38,39,419,420,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548,549,550,551,552,553,554,555,556,557,558,559,560,561,562,563,564,565,566,567,568,569,570,571,572,573,574,575,576,577,578,579,580,581,582,583,584,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,600,601,225,602,603,14,228,604,605,14,606},
-	kai = {417,418,33,34,35,36,37,38,39,419,420,421,422,423,424,425,426,427,607,608,609,610,611,435,612,613,614,615,616,617,618,619,620,621,622,623,624,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,531,532,533,625,626,627,628,629,630,631,632,633,634,635,636,637,638,639,640,641},
-	settings = {417,418,33,34,35,36,37,38,39,419,420,421,422,423,424,425,426,427,607,608,609,610,611,435,436,437,438,439,440,441,442,443,444,445,446,447,642,643,644,645,646,647,648,649,650,455,456,457,458,459,460,461,462,463,464,465,466,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,225,682,683,14,228,684,685,14,686,687,688,689,690,691,692,693,694,695,696,697,698,699,700,10,701,702,14,15,703,704,14,705,706,707,708,709,710,711,712,713,714},
-	keys = {417,418,33,34,35,36,37,38,39,419,420,421,422,423,424,425,426,427,607,608,609,610,611,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,715,716,717,718,719,720,721,722,723,724,725,726,466,727,728,729,730,731,732,358,733,734,735,736,14,737,738,739,740,741,742,369,743,744,745,746,14,747,748,749,750,751,752,380,753,754,755,756,14,757,758,759,760,761,762,763,764,765,766},
-	mini = {395,396,397,398,399,400,401},
-	dialog = {767,768,769,770,771,772,773,774,775,776,777,778,779,780,781},
+	home = {420,421,33,34,35,36,37,38,39,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548,549,550,551,552,553,554,555,556,557,558,559,560,561,562,563,564,565,566,567,568,569,570,571,572,573,574,575,576,577,578,579,580,581,582,583,584,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,600,601,602,603,604,228,605,606,14,231,607,608,14,609},
+	kai = {420,421,33,34,35,36,37,38,39,422,423,424,425,426,427,428,429,430,610,611,612,613,614,438,615,616,617,618,619,620,621,622,623,624,625,626,627,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,531,532,533,534,535,536,628,629,630,631,632,633,634,635,636,637,638,639,640,641,642,643,644},
+	settings = {420,421,33,34,35,36,37,38,39,422,423,424,425,426,427,428,429,430,610,611,612,613,614,438,439,440,441,442,443,444,445,446,447,448,449,450,645,646,647,648,649,650,651,652,653,458,459,460,461,462,463,464,465,466,467,468,469,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,684,228,685,686,14,231,687,688,14,689,690,691,692,693,694,695,696,697,698,699,700,701,702,703,10,704,705,14,15,706,707,14,708,709,710,711,712,713,714,715,716,717},
+	keys = {420,421,33,34,35,36,37,38,39,422,423,424,425,426,427,428,429,430,610,611,612,613,614,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,718,719,720,721,722,723,724,725,726,727,728,729,469,730,731,732,733,734,735,361,736,737,738,739,14,740,741,742,743,744,745,372,746,747,748,749,14,750,751,752,753,754,755,383,756,757,758,759,14,760,761,762,763,764,765,766,767,768,769},
+	mini = {398,399,400,401,402,403,404},
+	dialog = {770,771,772,773,774,775,776,777,778,779,780,781,782,783,784},
 }
+local function readDashboard(player, playerGui)
+	local snapshot = {player=player.Name, displayName=player.DisplayName, units={}, items={}, status="unknown"}
+	local function visible(node)
+		return node and not (node:IsA("GuiObject") and not node.Visible)
+			and not (node:IsA("LayerCollector") and not node.Enabled)
+	end
+	local function path(root, ...)
+		for _,key in ipairs({...}) do
+			root = root and root:FindFirstChild(key)
+			if not visible(root) then return nil end
+		end
+		return root
+	end
+	local function clean(s)
+		if type(s) ~= "string" or #s > 320 then return nil end
+		s = s:gsub("<[^>]->",""):gsub("%s+"," "):match("^%s*(.-)%s*$")
+		if s ~= "" and #s <= 150 and not s:find("://",1,true) then return s end
+		return nil
+	end
+	local function label(node)
+		if node and (node:IsA("TextLabel") or node:IsA("TextButton")) and node.TextTransparency ~= 1 then
+			return clean(node.Text)
+		end
+		return nil
+	end
+	local function number(s)
+		local digits = s and tostring(s):gsub(",",""):match("%d+")
+		return tonumber(digits)
+	end
+	local function keyOf(n)
+		return (n.Name:lower():gsub("[_ %-]",""))
+	end
+	local function walk(root, depth, cap, visit)
+		local function scan(node, remaining)
+			if not visible(node) or node:IsA("TextBox") or node:IsA("ViewportFrame") then return end
+			cap -= 1
+			if visit(node,keyOf(node)) == false or remaining == 0 then return end
+			for _,child in ipairs(node:GetChildren()) do
+				if cap <= 0 then break end
+				if child:IsA("GuiObject") or child:IsA("Folder") then scan(child,remaining-1) end
+			end
+		end
+		scan(root,depth)
+	end
+	local function fields(root, depth, cap)
+		local out = {}
+		walk(root,depth,cap,function(node,k)
+			if k=="chat" or k=="player" or k=="players" or k=="playerlist" or k=="leaderboard" or k=="scoreboard" or k=="party" then return false end
+			if k~="asset" then out[k] = out[k] or label(node) end
+			if (k=="icon" or k=="itemimage" or k=="portrait" or k=="unitimage" or k=="image")
+				and (node:IsA("ImageLabel") or node:IsA("ImageButton")) and node.ImageTransparency ~= 1 then
+				out.asset = out.asset or node.Image:match("^rbxassetid://%d+$")
+			end
+			return true
+		end)
+		return out
+	end
+	local function screen(names)
+		for _,n in ipairs(names) do
+			local node = path(playerGui,n)
+			if node then return node end
+		end
+		return nil
+	end
+	local stats = path(player,"leaderstats")
+	local lv = path(stats,"Level") or path(stats,"Lvl")
+	if lv and (lv:IsA("IntValue") or lv:IsA("NumberValue") or lv:IsA("StringValue")) then
+		snapshot.level = number(lv.Value)
+	end
+	snapshot.level = snapshot.level or number(label(path(player.Character,"Head","_overhead","Frame","Level_Frame","Level")))
+
+	local bar = path(playerGui,"spawn_units","Lives","Frame","Units")
+	for slot=1,6 do
+		local main = path(bar,tostring(slot),"Main")
+		if main then
+			local f = fields(main,4,55)
+			local world = path(main,"View","WorldModel")
+			local model = world and world:FindFirstChildOfClass("Model")
+			local name = f.unitname or f.namelabel or f.name or (model and clean(model.Name))
+			if name and name~="Model" and name~="Empty" then
+				table.insert(snapshot.units,{slot=slot,name=name,level=number(f.level or f.lvl or f.unitlevel),rarity=f.rarity,image=f.asset})
+			end
+		end
+	end
+
+	local function itemRows(root, limit)
+		local list = {}
+		walk(root,9,2200,function(node,k)
+			if #list>=limit or k=="players" or k=="chat" or k=="unitinventory" or k=="tooltip" or k=="template" then return false end
+			if not node:IsA("GuiObject") or node:IsA("ScrollingFrame") then return true end
+			local countNode = node:FindFirstChild("Amount") or node:FindFirstChild("Count") or node:FindFirstChild("Quantity")
+				or node:FindFirstChild("ItemCount") or node:FindFirstChild("Owned") or node:FindFirstChild("Stack") or node:FindFirstChild("amount")
+			if not countNode then return true end
+			local f = fields(node,3,45)
+			local name = f.itemname or f.rewardname or f.namelabel or f.name or f.title
+			local count = number(f.amount or f.count or f.quantity or f.itemcount or f.owned or f.stack)
+			if name and count then
+				table.insert(list,{name=name,count=count,rarity=f.rarity,image=f.asset})
+				return false
+			end
+			return true
+		end)
+		return list
+	end
+	local bag = screen({"ItemInventory","ItemInventoryUI","Items","ItemsUI","Inventory","InventoryUI","BagUI","inventory","item_inventory"})
+		or path(playerGui,"Main","Inventory") or path(playerGui,"MainUI","Inventory")
+	if bag then snapshot.items = itemRows(bag,120) end
+
+	local function match(root)
+		local f = fields(root,7,350)
+		local wave = f.wave or f.wavetext or f.wavecount or f.currentwave or f.wavelabel or f.waves
+		local clock = f.elapsed or f.timeelapsed or f.timetaken or f.matchtime or f.duration
+		local a,b,c = (clock or ""):match("(%d+):(%d%d):?(%d*)")
+		local elapsed = a and (c~="" and a*3600+b*60+tonumber(c) or a*60+tonumber(b))
+		local info = {
+			map=f.mapname or f.stagename or f.levelname or f.map or f.stage or f.locationname,
+			mode=f.gamemode or f.mode or f.difficulty or f.actname,
+			wave=number(wave), maxWave=number(f.maxwave or f.totalwaves or (wave or ""):match("/%s*(%d+)")),
+			elapsed=elapsed
+		}
+		return info,f
+	end
+	local results = path(playerGui,"ResultsUI","Holder") or path(playerGui,"ResultsUI","Finished")
+	if results then
+		local last,f = match(results)
+		local verdict = (f.result or f.outcome or f.victory or f.defeat or f.title or f.status or ""):lower()
+		last.result = "unknown"
+		if verdict:find("victory") or verdict=="win" or verdict:find("cleared") or verdict:find("ชนะ") then last.result="win"
+		elseif verdict:find("defeat") or verdict:find("loss") or verdict:find("failed") or verdict:find("แพ้") then last.result="loss" end
+		local rewards = path(results,"Rewards") or path(results,"RewardList") or path(results,"Items")
+		if rewards then last.rewards = itemRows(rewards,30) end
+		if last.map or last.mode or last.wave or last.result~="unknown" or (last.rewards and #last.rewards>0) then
+			snapshot.last = last
+		end
+	end
+	if not snapshot.last then
+		for _,name in ipairs({"Waves","WavesUI","WaveUI","waves","GameUI","GameHUD","MatchUI","HUD","spawn_units"}) do
+			local root = path(playerGui,name)
+			if root then
+				local current = match(root)
+				if current.map or current.wave then
+					snapshot.current = snapshot.current or {}
+					for k,v in pairs(current) do snapshot.current[k] = snapshot.current[k] or v end
+				end
+			end
+		end
+		if snapshot.current then snapshot.status="playing"
+		elseif screen({"LobbyUI","LobbyHUD","lobby_ui"}) then snapshot.status="lobby"
+		elseif #snapshot.units>0 and bar then snapshot.status="playing" end
+	end
+	return snapshot
+end
+
+local function dashboardLink(player, playerGui)
+	local link = {label="เชื่อมเว็บ", active=false}
+	local generation, due, busy = 0, 0, false
+	function link.stop()
+		generation += 1
+		link.active, busy, link.label = false, false, "เชื่อมเว็บ"
+	end
+	function link.poll()
+		if not link.active or busy or os.clock() < due then return end
+		local ticket = generation
+		busy = true
+		local function done(message)
+			if generation ~= ticket or not busy then return end
+			busy = false
+			due = os.clock() + 3
+			link.label = message
+		end
+		task.spawn(function()
+			if generation ~= ticket then return end
+			local ok, data = pcall(readDashboard, player, playerGui)
+			if not ok then done("อ่านไม่ได้ • หยุด") return end
+			if data.last then data.status="finished" end
+			local sent, response = pcall(function()
+				local payload = game:GetService("HttpService"):JSONEncode(data)
+				return request({
+					Url = "http://127.0.0.1:38741/v1/snapshot",
+					Method = "POST",
+					Headers = {["Content-Type"]="application/json",["X-Joker-Hub"]="1"},
+					Body = payload,
+					Timeout = 6,
+				})
+			end)
+			if sent and type(response)=="table" and tonumber(response.StatusCode)==200 then
+				done("ส่งอยู่ • หยุด")
+			else
+				done("รอเว็บ • หยุด")
+			end
+		end)
+	end
+	function link.toggle()
+		if link.active then link.stop() return end
+		if type(request)~="function" or type(task)~="table" then
+			link.label="ไม่มี HTTP"
+			return
+		end
+		generation += 1
+		due, link.active, link.label = 0, true, "กำลังเชื่อม"
+		link.poll()
+	end
+	return link
+end
 local svcPlayers = game:GetService("Players")
 local svcInput = game:GetService("UserInputService")
 local svcRun = game:GetService("RunService")
@@ -826,14 +1033,15 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v001")
-gui:SetAttribute("Build","b54f1c9ea90f")
+gui:SetAttribute("Version","v002")
+gui:SetAttribute("Build","39022adda29f")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
 local scale = element("UIScale",{},card)
 element("TextButton",{Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),Selectable=false,AutoButtonColor=false,ZIndex=1},card)
 
+local web = dashboardLink(me,root)
 local listeners, fields = {}, {}
 local function listen(event,callback)
 	table.insert(listeners,event:Connect(callback))
@@ -851,6 +1059,7 @@ end
 local function stop()
 	if disposed then return end
 	disposed = true
+	web.stop()
 	if effect then effect:Cancel() end
 	for _,connection in ipairs(listeners) do connection:Disconnect() end
 	table.clear(listeners)
@@ -878,6 +1087,7 @@ local function update()
 	local name = me.DisplayName
 	if name=="" then name=me.Name end
 	local labels = {
+		webStatus=web.label,
 		time=string.format("%02d:%02d:%02d",math.floor(t/3600),math.floor(t/60)%60,t%60),
 		fps=rate, players=tostring(#svcPlayers:GetPlayers()).." / "..tostring(svcPlayers.MaxPlayers),
 		initial=string.upper(name:sub(1,(utf8.offset(name,2) or #name+1)-1)),
@@ -917,6 +1127,7 @@ local function handle(action)
 		if action=="confirm" then quit() return end
 		if action~="cancel" then return end
 		popup=false
+	elseif action=="web" then web.toggle() update() return
 	elseif action=="close" then popup=true
 	elseif action=="minimize" or action=="restore" then
 		mini=action=="minimize"
@@ -1062,6 +1273,7 @@ listen(svcRun.RenderStepped,function(dt)
 	if interval>=1 then
 		rate=tostring(math.floor(frames/interval+0.5))
 		frames,interval=0,0
+		web.poll()
 		update()
 	end
 end)
