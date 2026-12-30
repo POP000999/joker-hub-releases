@@ -154,7 +154,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v002",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v003",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -421,7 +421,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v002",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v003",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -800,6 +800,220 @@ local tall = {
 	mini = {398,399,400,401,402,403,404},
 	dialog = {770,771,772,773,774,775,776,777,778,779,780,781,782,783,784},
 }
+local function dashboardCount(v)
+	if type(v)=="string" then
+		if #v>300 then return nil end
+		local s = v:gsub("<[^>]->",""):lower():match("^%s*(.-)%s*$"):gsub("^owned%s*:%s*",""):gsub("^x%s*",""):gsub("^×%s*",""):gsub("%s*x$","")
+		local digits,frac,suffix = s:match("^(%d[%d,]*)(%.?%d*)%s*([km]?)$")
+		if not digits or (frac~="" and (suffix=="" or frac==".")) then return nil end
+		if digits:find(",",1,true) then
+			if not digits:match("^%d%d?%d?,") or digits:gsub(",%d%d%d",""):find(",",1,true) then return nil end
+			for group in digits:gmatch(",(%d+)") do if #group~=3 then return nil end end
+			digits = digits:gsub(",","")
+		end
+		local places = suffix=="m" and 6 or suffix=="k" and 3 or 0
+		frac = frac:sub(2):gsub("0+$","")
+		if #frac>places then return nil end
+		v = tonumber(digits..frac..string.rep("0",places-#frac))
+	end
+	if type(v)=="number" and v>=0 and v<=9007199254740991 and v%1==0 then return v end
+	return nil
+end
+
+	local function dashboardAsset(v)
+		if type(v)~="string" or #v>200 then return nil end
+		local s=v:lower()
+		local id=s:match("^rbxassetid://(%d+)$") or s:match("^https?://www%.roblox%.com/asset/?%?id=(%d+)$")
+			or s:match("^https?://assetdelivery%.roblox%.com/v1/asset/?%?id=(%d+)$")
+			or s:match("^rbxthumb://type=asset&id=(%d+)&w=%d+&h=%d+$")
+		if id and #id<=18 and tonumber(id)>0 then return "rbxassetid://"..id end
+		return nil
+	end
+
+local function readOwnedInventory(player, playerGui)
+	local items,seen = {},{}
+	local partial,full = false,false
+	local metadataOnly = false
+	local function keys(s)
+		local t = {}
+		for key in s:gmatch("%S+") do t[key] = true end
+		return t
+	end
+	local roots = keys("inventory iteminventory owneditems ownedinventory items bag materials")
+	local wide = keys("inventory iteminventory owneditems ownedinventory items bag")
+	local groups = keys("items owneditems materials consumables currencies resources tokens ingredients collectibles relics eventitems")
+	local skips = keys("units unitinventory pets titles badges cosmetics equipment accessories tools characters skins capacity slots maxslots maxsize limit total totalcount totalitems size version timestamp updated lastupdated level xp equipped selected rarity image icon name displayname itemname id userid ownerid owner username")
+	local flags = keys("loaded isloaded inventoryloaded fullyloaded")
+	local qty = keys("count quantity amount owned stack stacksize itemamount itemcount itemquantity quantitylabel amountlabel countlabel amounttext counttext")
+	local ids = keys("itemname itemnamelabel displayname name namelabel nametext title")
+	local screens = keys("inventoryui iteminventoryui itemsui bagui inventorygui iteminventorygui inventoryframe itemsframe")
+	local blocked = keys("chat party player players playerlist otherplayer otherplayers inspect friends trading trade offers market shop store crafting cart quests achievements recipes costs cost rewards drops detailsview selecteditem search resultpreview unitlist equipmentlist")
+	local containers = keys("main holder frame content inner container info body labels text details bg background overlay display data")
+	local lists = keys("list itemslist itemlist grid itemsgrid itemgrid scroll scrolling scrollingframe rows entries materiallist all allitems")
+	local entries = keys("item itemrow itemframe itemcard itemslot itemtile itemcell entry slot row")
+	local icons = keys("icon itemicon itemimage image thumbnail itemthumbnail")
+	local function key(n)
+		return (n.Name:lower():gsub("[%s_%-]",""))
+	end
+	local function children(n)
+		if n and type(n.GetChildren)=="function" then
+			return n:GetChildren() or {}
+		end
+		return {}
+	end
+	local function excluded(k)
+		return blocked[k] or k:find("template",1,true) or k:find("tooltip",1,true) or k:find("placeholder",1,true)
+			or k:find("preview",1,true) or k=="prototype" or k=="sample" or k=="example" or k=="dummy"
+	end
+	local function clean(v)
+		if type(v)~="string" or #v>300 then return nil end
+		local s = v:gsub("<[^>]->",""):gsub("%s+"," "):match("^%s*(.-)%s*$")
+		if s~="" and #s<=150 and not s:find("://",1,true) and not s:find("%c") then return s end
+		return nil
+	end
+	local function add(label,amount,rarity,image)
+		local name,n = clean(label),dashboardCount(amount)
+		if not name or not n or name:match("^%d+$") then
+			partial=true
+			return
+		end
+		if n==0 then return end
+		local k = name:lower()
+		if k=="item" or k=="item name" or k=="empty" or k=="name" or k=="none" or k=="..." or excluded(k) then
+			partial=true
+			return
+		end
+		local old = seen[k]
+		if old then
+			if metadataOnly then old.image=old.image or dashboardAsset(image)
+			elseif old.count~=n then partial=true
+			else
+				old.image=old.image or dashboardAsset(image)
+				old.rarity=old.rarity or clean(rarity)
+			end
+			return
+		end
+		if metadataOnly then return end
+		if #items>=2000 then
+			full=true
+			partial=true
+			return
+		end
+		local row = {name=name,count=n,rarity=clean(rarity),image=dashboardAsset(image)}
+		seen[k]=row
+		table.insert(items,row)
+	end
+	local function numeric(node)
+		return node.ClassName=="IntValue" or node.ClassName=="NumberValue" or node.ClassName=="StringValue"
+	end
+	local function loaded(folder)
+		if type(folder.GetAttribute)=="function" then
+			for _,flag in ipairs({"Loaded","InventoryLoaded","IsLoaded","FullyLoaded"}) do
+				local v = folder:GetAttribute(flag)
+				if type(v)=="boolean" then return v end
+			end
+		end
+		for _,v in ipairs(children(folder)) do
+			if flags[key(v)] and v.ClassName=="BoolValue" then return v.Value==true end
+		end
+		return nil
+	end
+	local budget = 60000
+	local function model(folder,depth)
+		for _,node in ipairs(children(folder)) do
+			budget-=1
+			if budget<=0 or full then
+				partial=true
+				return
+			end
+			local k=key(node)
+			if flags[k] or skips[k] or excluded(k) then continue end
+			if node.ClassName=="Folder" and groups[k] and depth<3 then
+				if loaded(node)==false then partial=true end
+				model(node,depth+1)
+			elseif numeric(node) and not qty[k] then
+				add(node.Name,node.Value)
+			elseif node.ClassName=="Folder" then
+				local name,amount,rarity,image
+				for _,v in ipairs(children(node)) do
+					budget-=1
+					if budget<=0 then
+						partial=true
+						return
+					end
+					local field=key(v)
+					if qty[field] and numeric(v) then amount=v.Value
+					elseif v.ClassName=="StringValue" then
+						if ids[field] then name=v.Value
+						elseif field=="rarity" then rarity=v.Value
+						elseif icons[field] then image=image or dashboardAsset(v.Value) end
+					end
+				end
+				add(name or node.Name,amount,rarity,image)
+			else partial=true end
+		end
+	end
+	local function menu(node,depth,isList)
+		if depth>12 or full or budget<=0 then return nil end
+		local k=key(node)
+		if excluded(k) or (skips[k] and not ids[k] and k~="image" and k~="icon" and k~="rarity") then return nil end
+		local fields,rows = {},false
+		local list = node.ClassName=="ScrollingFrame" or lists[k] or groups[k]
+		for _,child in ipairs(children(node)) do
+			budget-=1
+			if budget<=0 or full then break end
+			local field,kind = key(child),child.ClassName
+			if kind=="TextLabel" or kind=="TextButton" then
+				if ids[field] then fields.name=fields.name or clean(child.Text)
+				elseif qty[field] then fields.amount=fields.amount or dashboardCount(child.Text)
+				elseif field=="rarity" then fields.rarity=clean(child.Text) end
+			end
+			if (kind=="ImageLabel" or kind=="ImageButton") and icons[field] then
+				fields.icon=fields.icon or dashboardAsset(child.Image)
+			end
+			if kind=="Frame" or kind=="ScrollingFrame" or kind=="CanvasGroup" or kind=="Folder" or kind=="ImageButton" or kind=="ImageLabel" or kind=="TextButton" then
+				local nested = menu(child,depth+1,list)
+				if nested and nested.row then rows=true
+				elseif nested and containers[field] then
+					for id,v in pairs(nested) do fields[id]=fields[id] or v end
+				end
+			end
+		end
+		if rows then return {row=true} end
+		if not list and (isList or entries[k]) and fields.name and fields.amount then
+			add(fields.name,fields.amount,fields.rarity,fields.icon)
+			return {row=true}
+		end
+		if not list then return fields end
+		return nil
+	end
+	local function collect()
+		local complete=false
+		for _,node in ipairs(children(player)) do
+			local k=key(node)
+			if node.ClassName=="Folder" and roots[k] then
+				local flag=loaded(node)
+				if flag==true and wide[k] then complete=true elseif flag==false then partial=true end
+				model(node,0)
+			end
+		end
+		metadataOnly = complete and not partial
+		local function readMenus(parent,nest)
+			for _,node in ipairs(children(parent)) do
+				local k=key(node)
+				if roots[k] or screens[k] then menu(node,0,false)
+				elseif nest and (k=="main" or k=="mainui" or k=="hud") then readMenus(node,false) end
+			end
+		end
+		readMenus(playerGui,true)
+		if metadataOnly then return "complete" end
+		return #items>0 and "partial" or "unavailable"
+	end
+	local ok,state = pcall(collect)
+	if not ok then return items,#items>0 and "partial" or "unavailable" end
+	return items,state
+end
+
 local function readDashboard(player, playerGui)
 	local snapshot = {player=player.Name, displayName=player.DisplayName, units={}, items={}, status="unknown"}
 	local function visible(node)
@@ -849,9 +1063,12 @@ local function readDashboard(player, playerGui)
 		walk(root,depth,cap,function(node,k)
 			if k=="chat" or k=="player" or k=="players" or k=="playerlist" or k=="leaderboard" or k=="scoreboard" or k=="party" then return false end
 			if k~="asset" then out[k] = out[k] or label(node) end
-			if (k=="icon" or k=="itemimage" or k=="portrait" or k=="unitimage" or k=="image")
+			if (k=="icon" or k=="itemimage" or k=="portrait" or k=="unitimage" or k=="image" or k=="uniticon" or k=="thumbnail" or k=="itemicon" or k=="unitportrait")
 				and (node:IsA("ImageLabel") or node:IsA("ImageButton")) and node.ImageTransparency ~= 1 then
-				out.asset = out.asset or node.Image:match("^rbxassetid://%d+$")
+				local asset=dashboardAsset(node.Image)
+				if asset and (not out.asset or k=="unitportrait" or k=="portrait" or k=="unitimage" or k=="uniticon" or k=="itemicon" or k=="itemimage") then
+					out.asset = asset
+				end
 			end
 			return true
 		end)
@@ -895,7 +1112,7 @@ local function readDashboard(player, playerGui)
 			if not countNode then return true end
 			local f = fields(node,3,45)
 			local name = f.itemname or f.rewardname or f.namelabel or f.name or f.title
-			local count = number(f.amount or f.count or f.quantity or f.itemcount or f.owned or f.stack)
+			local count = dashboardCount(f.amount or f.count or f.quantity or f.itemcount or f.owned or f.stack)
 			if name and count then
 				table.insert(list,{name=name,count=count,rarity=f.rarity,image=f.asset})
 				return false
@@ -904,9 +1121,44 @@ local function readDashboard(player, playerGui)
 		end)
 		return list
 	end
-	local bag = screen({"ItemInventory","ItemInventoryUI","Items","ItemsUI","Inventory","InventoryUI","BagUI","inventory","item_inventory"})
-		or path(playerGui,"Main","Inventory") or path(playerGui,"MainUI","Inventory")
-	if bag then snapshot.items = itemRows(bag,120) end
+	snapshot.items, snapshot.itemsState = readOwnedInventory(player, playerGui)
+	-- Only known currency values in the local player's stats or currency bar.
+	local money = {gems="Gems",gem="Gems",diamonds="Diamonds",gold="Gold",coins="Coins",pearls="Pearls",
+		rerolltoken="Reroll Token",rerolltokens="Reroll Token",traitrerolls="Trait Rerolls",rerolls="Rerolls",tokens="Tokens",["token"]="Token",statcubes="Stat Cube",
+		summertokens="Summer Tokens",summercoins="Summer Coins",shells="Shells",pearlshells="Pearl Shells"}
+	local function currency(amountNode, key, image)
+		local name = money[key]
+		if not name or not amountNode then return end
+		local qty = label(amountNode)
+		if amountNode:IsA("IntValue") or amountNode:IsA("NumberValue") or amountNode:IsA("StringValue") then qty=tostring(amountNode.Value) end
+		qty = dashboardCount(qty)
+		if not qty then return end
+		for _,row in ipairs(snapshot.items) do
+			if row.name:lower():gsub("[%s_%-]","")==name:lower():gsub("[%s_%-]","") then
+				row.image = row.image or image
+				return
+			end
+		end
+		if #snapshot.items < 2000 then
+			table.insert(snapshot.items,{name=name,count=qty,image=image})
+			if snapshot.itemsState=="unavailable" then snapshot.itemsState="partial" end
+		end
+	end
+	if stats then
+		for _,value in ipairs(stats:GetChildren()) do currency(value,keyOf(value)) end
+	end
+	for _,screenName in ipairs({"Main","MainUI","HUD","CurrencyUI","Currencies","CurrencyDisplay"}) do
+		local base = path(playerGui,screenName)
+		local row = path(base,"Currencies") or path(base,"Currency") or path(base,"TopBar") or base
+		if row then
+			for _,v in ipairs(row:GetChildren()) do
+				local k=keyOf(v)
+				if money[k] and visible(v) then
+					currency(path(v,"Amount") or path(v,"Count") or path(v,"Value") or v,k,fields(v,3,30).asset)
+				end
+			end
+		end
+	end
 
 	local function match(root)
 		local f = fields(root,7,350)
@@ -955,26 +1207,43 @@ end
 
 local function dashboardLink(player, playerGui)
 	local link = {label="เชื่อมเว็บ", active=false}
-	local generation, due, busy = 0, 0, false
+	local generation, due, startedAt = 0, 0, nil
 	function link.stop()
 		generation += 1
-		link.active, busy, link.label = false, false, "เชื่อมเว็บ"
+		link.active, startedAt, link.label = false, nil, "เชื่อมเว็บ"
 	end
 	function link.poll()
-		if not link.active or busy or os.clock() < due then return end
+		if not link.active then return end
+		local now = os.clock()
+		if now < due or (startedAt and now-startedAt < 16) then return end
+		generation += 1
 		local ticket = generation
-		busy = true
+		startedAt = now
 		local function done(message)
-			if generation ~= ticket or not busy then return end
-			busy = false
+			if ticket ~= generation then return end
+			startedAt = nil
 			due = os.clock() + 3
 			link.label = message
 		end
 		task.spawn(function()
-			if generation ~= ticket then return end
+			if ticket ~= generation then return end
+			local ready, valid = pcall(function()
+				local reply = request({
+					Url = "http://127.0.0.1:38741/v1/ready",
+					Method = "GET",
+					Headers = {["X-Joker-Hub"]="1"},
+					Timeout = 4,
+				})
+				if type(reply) ~= "table" or tonumber(reply.StatusCode) ~= 200 or type(reply.Body) ~= "string" or #reply.Body > 512 then return false end
+				local service = game:GetService("HttpService"):JSONDecode(reply.Body)
+				return service.ok == true and service.service == "joker-hub" and service.protocol == 3
+			end)
+			if ticket ~= generation then return end
+			if not ready or not valid then done("รอเว็บ • หยุด") return end
 			local ok, data = pcall(readDashboard, player, playerGui)
 			if not ok then done("อ่านไม่ได้ • หยุด") return end
 			if data.last then data.status="finished" end
+			if ticket ~= generation then return end
 			local sent, response = pcall(function()
 				local payload = game:GetService("HttpService"):JSONEncode(data)
 				return request({
@@ -992,18 +1261,21 @@ local function dashboardLink(player, playerGui)
 			end
 		end)
 	end
-	function link.toggle()
-		if link.active then link.stop() return end
+	function link.start()
+		if link.active then return end
 		if type(request)~="function" or type(task)~="table" then
 			link.label="ไม่มี HTTP"
 			return
 		end
-		generation += 1
 		due, link.active, link.label = 0, true, "กำลังเชื่อม"
 		link.poll()
 	end
+	function link.toggle()
+		if link.active then link.stop() else link.start() end
+	end
 	return link
 end
+
 local svcPlayers = game:GetService("Players")
 local svcInput = game:GetService("UserInputService")
 local svcRun = game:GetService("RunService")
@@ -1033,8 +1305,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v002")
-gui:SetAttribute("Build","39022adda29f")
+gui:SetAttribute("Version","v003")
+gui:SetAttribute("Build","e86592df9319")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
@@ -1278,5 +1550,6 @@ listen(svcRun.RenderStepped,function(dt)
 	end
 end)
 gui.Parent=root
+web.start()
 adjust()
 
