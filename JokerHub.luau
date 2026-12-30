@@ -154,7 +154,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v007",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v008",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -349,14 +349,14 @@ local shapes = {
 	{"box",272.0667,380.6667,5.8667,1.6667,0.8333,"FF9952","",90,1,"",0},
 	{"box",274.3699,384.0,4.5934,1.6667,0.8333,"FF9952","",26.5651,1,"",0},
 	{"txt",312,357,330,28,"กันหลุด 20 นาที",17,"FAF9F7","bold","left",0,""},
-	{"txt",312,386,350,25,"เข้าใหม่เมื่อว่าง 18 นาทีในล็อบบี้สาธารณะ",14,"99989F","medium","left",0,""},
-	{"when","rejoin",false},
+	{"txt",312,386,350,25,"ทุกโหมด · อยู่ในห้องเดิม",14,"99989F","medium","left",0,""},
+	{"when","stayActive",false},
 	{"box",861,371,46,26,13,"45454D","",0,1,"",0},
 	{"box",865,375,18,18,9,"FAF9F7","",0,1,"",0},
-	{"when","rejoin",true},
+	{"when","stayActive",true},
 	{"box",861,371,46,26,13,"FF782D","",0,1,"",0},
 	{"box",885,375,18,18,9,"FAF9F7","",0,1,"",0},
-	{"hit",236,350,696,68,13,"rejoin","กันหลุด 20 นาที"},
+	{"hit",236,350,696,68,13,"stayActive","กันหลุด 20 นาที"},
 	{"box",234,435,344,49,10,"29292E","3C3C42",0,1,"",75},
 	{"txt",239,435,334,49,"จัดกึ่งกลาง",16,"FAF9F7","bold","center",0,""},
 	{"hit",234,435,344,49,10,"center","จัดกึ่งกลาง"},
@@ -446,7 +446,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v007",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v008",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -749,12 +749,12 @@ local shapes = {
 	{"box",47.0667,399.6667,5.8667,1.6667,0.8333,"FF9952","",90,1,"",0},
 	{"box",49.3699,403.0,4.5934,1.6667,0.8333,"FF9952","",26.5651,1,"",0},
 	{"txt",82,376,169,28,"กันหลุด 20 นาที",17,"FAF9F7","bold","left",0,""},
-	{"txt",82,405,239,25,"เข้าใหม่เมื่อว่าง 18 นาทีในล็อบบี้สาธารณะ",13,"99989F","medium","left",0,""},
+	{"txt",82,405,239,25,"ทุกโหมด · อยู่ในห้องเดิม",13,"99989F","medium","left",0,""},
 	{"box",350,390,46,26,13,"45454D","",0,1,"",0},
 	{"box",354,394,18,18,9,"FAF9F7","",0,1,"",0},
 	{"box",350,390,46,26,13,"FF782D","",0,1,"",0},
 	{"box",374,394,18,18,9,"FAF9F7","",0,1,"",0},
-	{"hit",19,364,392,78,13,"rejoin","กันหลุด 20 นาที"},
+	{"hit",19,364,392,78,13,"stayActive","กันหลุด 20 นาที"},
 	{"box",17,459,192,49,10,"29292E","3C3C42",0,1,"",75},
 	{"txt",22,459,182,49,"จัดกึ่งกลาง",16,"FAF9F7","bold","center",0,""},
 	{"hit",17,459,192,49,10,"center","จัดกึ่งกลาง"},
@@ -848,45 +848,15 @@ local tall = {
 	mini = {423,424,425,426,427,428,429},
 	dialog = {818,819,820,821,822,823,824,825,826,827,828,829,830,831,832},
 }
--- Only the game's own visible server badge can qualify this lobby for a rejoin.
--- PrivateServerId alone is insufficient on the client. Never target another place.
-local function publicLobby(playerGui, screen, run)
-	if game.PlaceId ~= 8304191830 or run:IsStudio() then return false end
-	local size = screen.AbsoluteSize
-	if size.X <= 0 or size.Y <= 0 then return false end
-	for _,label in ipairs(playerGui:GetDescendants()) do
-		if label:IsA("TextLabel") and label.Visible then
-			local pos, bounds = label.AbsolutePosition, label.AbsoluteSize
-			if pos.X + bounds.X/2 >= size.X*0.70 and pos.Y + bounds.Y/2 >= size.Y*0.78
-				and pos.X < size.X and pos.Y < size.Y and bounds.X > 0 and bounds.Y > 0
-				and label.ContentText:lower():match("^%s*public%s+server%s*$") then
-				local node = label.Parent
-				while node and node ~= playerGui and node ~= screen do
-					if node:IsA("ScreenGui") then
-						if node.Enabled and node.Parent == playerGui then return true end
-						break
-					end
-					if node:IsA("GuiObject") and not node.Visible then break end
-					node = node.Parent
-				end
-			end
-		end
-	end
-	return false
-end
-
+-- Runs locally in any place. No movement, clicks, server transfers or session restarts.
 local function watchIdle(player, playerGui, screen, run, input, link, enabled, listen)
 	if not player.Idled then return end
-	local warnAt, returnAt, idleLimit = 17*60, 18*60, 20*60
-	local sample, seconds, eligibleAt, sentAt, failed, leaving
+	local sent, high, due, latest = 0, 0, 0, nil
 	local notice, title, hint
-	local function clear()
-		sample, seconds, eligibleAt, sentAt, failed = nil, nil, nil, nil, nil
-		link.idle = nil
-		if notice then notice.Visible = false end
-	end
-	local function activity()
-		if sample and (not sentAt or failed) then clear() end
+	local function hide()
+		link.idle=nil
+		latest=nil
+		if notice then notice.Visible=false end
 	end
 	local function show(state, heading, body)
 		if not notice then
@@ -929,76 +899,51 @@ local function watchIdle(player, playerGui, screen, run, input, link, enabled, l
 		title.Text, hint.Text = heading, body
 		notice.Visible = true
 	end
-	local function countdown(n)
-		local remaining = math.max(0, math.ceil(n))
-		return string.format("%02d:%02d",math.floor(remaining/60),remaining%60)
+	local function pulse()
+		if input:GetFocusedTextBox() or game:GetService("GuiService").MenuIsOpen then return false end
+		local key=Enum.KeyCode.F15
+		local actions=game:GetService("ContextActionService"):GetAllBoundActionInfo()
+		for _,info in pairs(actions) do
+			if type(info.inputTypes)=="table" and table.find(info.inputTypes,key) then return false end
+		end
+		local device=input:CreateVirtualInput()
+		device:SendKey(true,key,false)
+		device:SendKey(false,key,false)
+		return true
 	end
-	local function update()
-		if not sample then return end
-		local now = os.clock()
-		if screen.Parent ~= playerGui or now - sample > 50 then clear() return end
-		local idle = seconds + now - sample
-		if sentAt and not failed and now-sentAt >= 15 then failed = true end
-		if failed then
-			show("failed","เข้าล็อบบี้ใหม่ไม่สำเร็จ","ขยับเมาส์หรือแตะหน้าจอเพื่ออยู่ในเกมต่อ")
-		elseif sentAt then
-			show("joining","กำลังเข้าล็อบบี้ใหม่","รอ Roblox เชื่อมต่ออีกครั้ง")
-		elseif eligibleAt and enabled() and not leaving then
-			local left = math.max(returnAt-idle,eligibleAt+30-now)
-			show("countdown",left > 0 and ("เข้าล็อบบี้ใหม่ใน "..countdown(left)) or "รอยืนยันสถานะจากเกม",
-				"ขยับเมาส์ กดปุ่ม หรือแตะเพื่อยกเลิก")
-		else
-			show("warning","ใกล้ครบ 20 นาที  •  "..countdown(idleLimit-idle),"ขยับเมาส์ กดปุ่ม หรือแตะเพื่ออยู่ในเกมต่อ")
-		end
-	end
-	listen(input.InputBegan,activity)
-	listen(input.InputChanged,function(e)
-		if not sample then return end
-		local kind = e.UserInputType
-		if kind==Enum.UserInputType.Touch or kind==Enum.UserInputType.MouseWheel
-			or (kind==Enum.UserInputType.MouseMovement and e.Delta.Magnitude>0)
-			or ((e.KeyCode==Enum.KeyCode.Thumbstick1 or e.KeyCode==Enum.KeyCode.Thumbstick2) and e.Position.Magnitude>0.25) then
-			activity()
-		end
-	end)
-	local teleport = game:GetService("TeleportService")
-	listen(teleport.TeleportInitFailed,function(who,_,_,place)
-		if sentAt and who==player and place==game.PlaceId then failed=true update() end
-	end)
-	listen(player.OnTeleport,function(state)
-		leaving = state~=Enum.TeleportState.Failed
-		if sentAt and not leaving then failed=true end
-		if leaving and not sentAt then eligibleAt=nil end
-		update()
-	end)
-	listen(player.Idled,function(elapsed)
-		if screen.Parent~=playerGui or type(elapsed)~="number" or not (elapsed>=warnAt and elapsed<idleLimit) then
-			clear()
-			return
-		end
-		local now = os.clock()
-		if sample and (now-sample>50 or elapsed<seconds) and not sentAt then clear() end
-		sample, seconds = now, elapsed
-		if not sentAt then
-			local ok,public = false,false
-			if enabled() and not leaving then ok,public = pcall(publicLobby,playerGui,screen,run) end
-			if ok and public then eligibleAt = eligibleAt or now else eligibleAt = nil end
-			-- Only a fresh platform idle signal can start a transfer, never the UI clock.
-			if eligibleAt and now-eligibleAt>=30 and elapsed>=returnAt then
-				sentAt = now
-				update()
-				local started = pcall(function() teleport:Teleport(game.PlaceId,player) end)
-				if not started then failed=true end
+	screen:SetAttribute("IdlePulses",0)
+	screen:SetAttribute("LongestIdleReport",0)
+	listen(player.Idled,function(seconds)
+		if screen.Parent~=playerGui or type(seconds)~="number" or not (seconds>=0 and seconds<1200) then return end
+		local now=os.clock()
+		latest=now
+		high=math.max(high,math.floor(seconds))
+		screen:SetAttribute("LongestIdleReport",high)
+		screen:SetAttribute("LastIdleReport",math.floor(seconds))
+		if enabled() and now>=due then
+			due=now+55
+			local ok,accepted=pcall(pulse)
+			if ok and accepted then
+				sent+=1
+				screen:SetAttribute("IdlePulses",sent)
 			end
 		end
-		update()
-	end)
-	local due = 0
-	listen(run.Heartbeat,function()
-		if sample and os.clock()>=due then
-			due=os.clock()+0.5
-			update()
+		if seconds>=17*60 then
+			local remaining=math.ceil(20*60-seconds)
+			show("warning",string.format("ไม่มีการใช้งาน  •  เหลือ %02d:%02d",math.floor(remaining/60),remaining%60),
+				"ขยับเมาส์ กดปุ่ม หรือแตะเพื่ออยู่ในเกมต่อ")
 		end
+	end)
+	listen(input.InputBegan,function(e)
+		if e.KeyCode~=Enum.KeyCode.F15 then hide() end
+	end)
+	listen(input.InputChanged,function(e)
+		if not latest then return end
+		if e.UserInputType==Enum.UserInputType.Touch or e.UserInputType==Enum.UserInputType.MouseWheel
+			or (e.UserInputType==Enum.UserInputType.MouseMovement and e.Delta.Magnitude>0) then hide() end
+	end)
+	listen(run.Heartbeat,function()
+		if latest and os.clock()-latest>45 then hide() end
 	end)
 end
 
@@ -1090,7 +1035,7 @@ local function readOwnedInventory(player, playerGui)
 		return {}
 	end
 	local function excluded(k)
-		return blocked[k] or k:find("template",1,true) or k:find("tooltip",1,true) or k:find("placeholder",1,true)
+		return blocked[k] or k:match("^itemoptions%d*$") or k:find("template",1,true) or k:find("tooltip",1,true) or k:find("placeholder",1,true)
 			or k:find("preview",1,true) or k=="prototype" or k=="sample" or k=="example" or k=="dummy"
 	end
 	local function clean(v)
@@ -1260,7 +1205,65 @@ local function readOwnedInventory(player, playerGui)
 	return items,state
 end
 
-local function readDashboard(player, playerGui, placeId)
+-- Read only these balances from the same local model the HUD uses.
+-- A loaded inventory may omit zero-quantity stacks. Ask its own counter for zero.
+local function localMaterials(player, session)
+	if not player or type(session)~="table" or session.player~=player then return nil end
+	local profile=session.profile_data
+	if type(profile)~="table" or profile.Loaded==false or profile.loaded==false then return nil end
+	local function exact(value)
+		if type(value)=="number" then return dashboardCount(value) end
+	end
+	local amounts={["Reroll Token"]=exact(profile.trait_reroll_tokens)}
+	local inv=session.inventory
+	if type(inv)~="table" then return amounts end
+	local data=inv.inventory_profile_data
+	if type(data)~="table" or data.loaded==false or data.Loaded==false then return amounts end
+	if profile.inventory~=nil and profile.inventory~=data then return amounts end
+	local items=data.normal_items
+	if type(items)~="table" then return amounts end
+	local function balance(id)
+		local raw=items[id]
+		local qty=exact(raw)
+		if raw~=nil and not qty then return nil end
+		if type(inv.get_number_of_owned_item)=="function" then
+			local ok,result=pcall(inv.get_number_of_owned_item,inv,id)
+			local n=ok and exact(result) or nil
+			if n and qty and n~=qty then return nil end
+			if not qty and n==0 and next(items)~=nil then return 0 end
+		end
+		return qty
+	end
+	amounts["Stat Cube"]=balance("reroll_stat_all")
+	amounts["Star Remnant"]=balance("star_remnant")
+	return amounts
+end
+
+local function materialReader(player)
+	local hud
+	local function get()
+		if game.GameId~=3183403065 or game:GetService("Players").LocalPlayer~=player then return nil end
+		if not hud then
+			local src=game:GetService("ReplicatedStorage"):FindFirstChild("src")
+			local module=src and src:FindFirstChild("Loader")
+			if not (module and module:IsA("ModuleScript")) then return nil end
+			local library=require(module)
+			local client=library.load_client_service(script,"GUIService")
+			if type(client)~="table" then return nil end
+			hud=client
+		end
+		local current=localMaterials(player,hud.session)
+		if not current then hud=nil end
+		return current
+	end
+	return function()
+		local ok,amounts=pcall(get)
+		if not ok then hud=nil return nil end
+		return amounts
+	end
+end
+
+local function readDashboard(player, playerGui, placeId, balances)
 	local snapshot = {player=player.Name, displayName=player.DisplayName, units={}, items={}, status="unknown"}
 	local function visible(node)
 		return node and not (node:IsA("GuiObject") and not node.Visible)
@@ -1306,7 +1309,7 @@ local function readDashboard(player, playerGui, placeId)
 		scan(root,depth)
 	end
 	local function skipWallet(k)
-		return k:find("shop",1,true) or k:find("gift",1,true) or k:find("template",1,true) or k:find("preview",1,true)
+		return k:match("^itemoptions%d*$") or k:find("shop",1,true) or k:find("gift",1,true) or k:find("template",1,true) or k:find("preview",1,true)
 			or k:find("offer",1,true) or k:find("store",1,true) or k:find("reward",1,true) or k:find("price",1,true)
 			or k:find("placeholder",1,true) or k:find("example",1,true) or k:find("dummy",1,true)
 			or k=="chat" or k=="party" or k=="players" or k=="leaderboard" or k=="trade" or k=="quests" or k=="drops" or k=="recipe"
@@ -1420,7 +1423,7 @@ local function readDashboard(player, playerGui, placeId)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v007"
+	snapshot.reader="v008"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -1840,6 +1843,12 @@ local function readDashboard(player, playerGui, placeId)
 	end
 	budget=10500
 	visitScreens(playerGui,0,false)
+	-- An exact, owner-checked value takes priority over a label, including zero.
+	if balances then
+		for _,name in ipairs({"Reroll Token","Stat Cube","Star Remnant"}) do
+			if balances[name]~=nil then currency(name,balances[name],nil,20,false,"player") end
+		end
+	end
 	for _,row in ipairs(snapshot.items) do
 		if target[row.name] then
 			row.source=row.panel and "panel" or row.source or "inventory"
@@ -1898,6 +1907,7 @@ local function readDashboard(player, playerGui, placeId)
 end
 
 local function dashboardLink(player, playerGui)
+	local balances = materialReader(player)
 	local link = {label="เชื่อมเว็บ", active=false}
 	local generation, due, startedAt = 0, 0, nil
 	function link.stop()
@@ -1932,7 +1942,7 @@ local function dashboardLink(player, playerGui)
 			end)
 			if ticket ~= generation then return end
 			if not ready or not valid then done("รอเว็บ • หยุด") return end
-			local ok, data = pcall(readDashboard, player, playerGui, game.PlaceId)
+			local ok, data = pcall(readDashboard, player, playerGui, game.PlaceId, balances())
 			if not ok then done("อ่านไม่ได้ • หยุด") return end
 			data.idle = link.idle
 			if data.last then data.status="finished" end
@@ -1998,8 +2008,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v007")
-gui:SetAttribute("Build","72b22c7bd14e")
+gui:SetAttribute("Version","v008")
+gui:SetAttribute("Build","3a77f8752bda")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
@@ -2014,10 +2024,10 @@ end
 local disposed, panel, drag, effect
 local page, popup, mini, portrait = "home",false,false,false
 local function prefs()
-	return {hotkey="RightControl",motion=true,privacy=false,scale=100,rejoin=true}
+	return {hotkey="RightControl",motion=true,privacy=false,scale=100,stayActive=true}
 end
 local opts = prefs()
-watchIdle(me,root,gui,svcRun,svcInput,web,function() return opts.rejoin end,listen)
+watchIdle(me,root,gui,svcRun,svcInput,web,function() return opts.stayActive end,listen)
 local anchors = {Vector2.new(0.5,0.5),Vector2.new(0,0.5)}
 local function resetPosition()
 	anchors[1],anchors[2] = Vector2.new(0.5,0.5),Vector2.new(0,0.5)
@@ -2106,7 +2116,7 @@ local function handle(action)
 	elseif action=="center" or action=="reset" then
 		resetPosition()
 		if action=="reset" then opts=prefs() end
-	elseif action=="privacy" or action=="motion" or action=="rejoin" then opts[action]=not opts[action]
+	elseif action=="privacy" or action=="motion" or action=="stayActive" then opts[action]=not opts[action]
 	elseif action:sub(1,4)=="key:" and keys[action:sub(5)] then opts.hotkey=action:sub(5)
 	elseif action=="kai" or action=="home" or action=="settings" or action=="keys" then
 		animate=page~=action
