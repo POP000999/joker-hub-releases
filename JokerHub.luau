@@ -154,7 +154,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v005",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v006",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -421,7 +421,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v005",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v006",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -958,8 +958,7 @@ local function readOwnedInventory(player, playerGui)
 			local k=key(node)
 			if flags[k] or skips[k] or excluded(k) then continue end
 			if node.ClassName=="Folder" and groups[k] and depth<3 then
-				if loaded(node)==false then partial=true end
-				model(node,depth+1)
+				if loaded(node)==false then partial=true else model(node,depth+1) end
 			elseif numeric(node) and not qty[k] then
 				add(node.Name,node.Value)
 			elseif node.ClassName=="Folder" then
@@ -1039,7 +1038,7 @@ local function readOwnedInventory(player, playerGui)
 			if node.ClassName=="Folder" and roots[k] then
 				local flag=loaded(node)
 				if flag==true and wide[k] then complete=true elseif flag==false then partial=true end
-				model(node,0)
+				if flag~=false then model(node,0) end
 			end
 		end
 		metadataOnly = complete and not partial
@@ -1219,7 +1218,7 @@ local function readDashboard(player, playerGui, placeId)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v005"
+	snapshot.reader="v006"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -1272,7 +1271,7 @@ local function readDashboard(player, playerGui, placeId)
 		byName[key]=item
 		priority[key]=item.estimate and 1 or 4
 	end
-	local function currency(name,raw,image,rank,asCost)
+	local function currency(name,raw,image,rank,asCost,source)
 		if not name then return end
 		local qty=asCost and ownedCost(raw,name) or (not asCost and dashboardCount(raw))
 		if not qty then return end
@@ -1299,6 +1298,7 @@ local function readDashboard(player, playerGui, placeId)
 		end
 		if not row.count or rank>(priority[k] or 0) then
 			row.count,row.estimate,priority[k],row.panel=qty,approx,rank,nil
+			row.source=source or (rank>=8 and "player" or "hud")
 		end
 		-- A whole icon for the matching wallet item beats an inventory frame.
 		if image then row.image=image end
@@ -1369,7 +1369,7 @@ local function readDashboard(player, playerGui, placeId)
 		local item=byName[name:lower()]
 		if item then item.panel=true end
 	end
-	local function ownPanel(root,isCounter)
+	local function ownPanel(root,isCounter,parentClosed)
 		local remaining=isCounter and 900 or 420
 		local function scan(node,d,closed,ready)
 			if not node or d>10 or remaining<=0 then return end
@@ -1391,7 +1391,8 @@ local function readDashboard(player, playerGui, placeId)
 				if name and not f.ambiguous then
 					local raw=f.owned or f.balance or f.ownedamount or f.ownedcount or f.amount or f.count or f.quantity or f.value or f.itemcount or f.amountlabel or f.quantitylabel or label(node)
 					if isCounter then
-						local owned=f.owned or f.balance or f.ownedamount or f.ownedcount
+						local owned=f.owned or f.balance or f.ownedamount or f.ownedcount or f.amountowned or f.quantityowned
+						if not owned and type(raw)=="string" and (raw:lower():match("^owned%s*:%s*%d") or raw:lower():match("^x%s*%d")) then owned=raw end
 						if closed or f.hasHidden then
 							cachedCounter(name,owned or f.ownedCost,f.asset,not owned,ready)
 						elseif owned then currency(name,owned,f.asset,7)
@@ -1409,7 +1410,7 @@ local function readDashboard(player, playerGui, placeId)
 				end
 			end
 		end
-		scan(root,0,false,false)
+		scan(root,0,parentClosed==true,false)
 	end
 	for _,screenName in ipairs({"Main","MainUI","HUD","CurrencyUI","Currencies","CurrencyDisplay","spawn_units","LobbyUI","LobbyHUD"}) do
 		local base = path(playerGui,screenName)
@@ -1431,6 +1432,218 @@ local function readDashboard(player, playerGui, placeId)
 		end
 	end
 	checkPanels(playerGui,0)
+
+	-- Supplement the regular inventory with *only* the three personal material
+	-- counts. Recognize public per-player value objects and already built item
+	-- tiles. Never activate a screen, perform an action or read another player's UI.
+	local signals={values=false,rows=false,counters=false}
+	snapshot.materialScan=signals
+	local function attr(n,k)
+		if n and type(n.GetAttribute)=="function" then return n:GetAttribute(k) end
+	end
+	local function ready(n)
+		for _,k in ipairs({"Loaded","IsLoaded","InventoryLoaded"}) do
+			if attr(n,k)==false then return false end
+			if type(n.FindFirstChild)=="function" then
+				local v=n:FindFirstChild(k)
+				if v and v.ClassName=="BoolValue" and v.Value==false then return false end
+			end
+		end
+		return true
+	end
+	local function exactName(s)
+		if type(s)~="string" or #s>120 then return nil end
+		local k=s:lower():gsub("[%s_%-()]","")
+		k=k:gsub("^inventoryitem",""):gsub("^item",""):gsub("quantity$",""):gsub("owned$","")
+		return ownedKey(k)
+	end
+	local function exactAmount(s)
+		if type(s)=="string" then
+			s=clean(s)
+			if not s or estimate(s) then return nil end
+			s=s:lower():gsub("^owned%s*:?%s*",""):gsub("^in inventory%s*:?%s*",""):gsub("^you have%s*:?%s*","")
+		end
+		return dashboardCount(s)
+	end
+	local idAttrs={"ItemId","ItemID","item_id","ItemName","item_name","ItemKey","item_key","MaterialId"}
+	local countAttrs={"Owned","OwnedAmount","OwnedCount","AmountOwned","Quantity","Count","Amount","StackSize","quantity","count","amount","stack_size"}
+	local identifiers={itemid=true,itemname=true,itemkey=true,materialid=true,materialname=true,displayname=true,namelabel=true,title=true,name=true}
+	local quantities={owned=true,ownedcount=true,ownedamount=true,amountowned=true,quantityowned=true,quantity=true,itemquantity=true,
+		count=true,amount=true,stacksize=true,countlabel=true,quantitylabel=true,amountlabel=true,stackcount=true,itemcount=true,itemamount=true,balance=true,stock=true}
+	local function makeRow(node)
+		local row={name=exactName(node.Name)}
+		local function acceptName(raw)
+			local name=exactName(raw)
+			if name then
+				if row.name and row.name~=name then row.ignore=true end
+				row.name=name
+			elseif type(raw)=="string" then
+				local k=raw:lower()
+				if k:find("limited",1,true) or k:find("gift",1,true) or k:find("perfect",1,true)
+					or k:find("specific",1,true) then row.ignore=true end
+			end
+		end
+		local function acceptCount(raw)
+			local count=exactAmount(raw)
+			if count then
+				if row.count and row.count~=count then row.ignore=true end
+				row.count=count
+			end
+		end
+		for _,key in ipairs(idAttrs) do acceptName(attr(node,key)) end
+		for _,key in ipairs(countAttrs) do acceptCount(attr(node,key)) end
+		return row,acceptName,acceptCount
+	end
+	local function trusted(row,rank,source)
+		if row.ignore or not row.name or not row.count then return end
+		currency(row.name,row.count,row.image,rank,false,source)
+	end
+
+	local fieldRoots={profile=true,profiledata=true,playerdata=true,data=true,playerstats=true,stats=true,
+		inventorydata=true,itemdata=true,inventoryitems=true,ownedmaterials=true,materialcounts=true}
+	local storage={normalitems=true,items=true,itemcounts=true,inventoryitems=true,materials=true,inventory=true,owneditems=true,stackableitems=true,iteminventory=true,materialcounts=true,ownedmaterials=true}
+	local budget=4800
+	local function visitValues(node,depth,canList)
+		if depth>5 or budget<=0 or type(node.GetChildren)~="function" or not ready(node) then return end
+		if depth>0 then
+			stockAttributes(node,11)
+			for _,n in ipairs({"trait_reroll_tokens","star_remnant","reroll_stat_all","TraitRerollTokens","RerollToken","StarRemnant","StatCube"}) do
+				for _,s in ipairs({"Count","_count","Owned","_amount"}) do
+					local a=exactAmount(attr(node,n..s))
+					if a then currency(ownedKey(n),a,nil,11,false,"player") end
+				end
+			end
+		end
+		for _,v in ipairs(node:GetChildren()) do
+			budget-=1
+			if budget<0 then return end
+			local k=keyOf(v)
+			local name=exactName(v.Name)
+			if name and valueObject(v)~=nil then
+				local count=exactAmount(v.Value)
+				if count then
+					signals.values=true
+					currency(name,count,nil,12,false,"player")
+				end
+			elseif v.ClassName=="Folder" then
+				if fieldRoots[k] or stockFolders[k] then
+					if storage[k] then signals.values=true end
+					visitValues(v,depth+1,storage[k]==true)
+				elseif (name or (canList and (k=="entry" or k=="item" or k=="stack" or k:match("^%d+$") or attr(v,"ItemId") or attr(v,"item_id")))) and ready(v) then
+					local row,acceptName,acceptCount=makeRow(v)
+					for _,child in ipairs(v:GetChildren()) do
+						budget-=1
+						if budget<0 then return end
+						local id=keyOf(child)
+						if identifiers[id] or id=="id" then acceptName(valueObject(child))
+						elseif quantities[id] or id=="value" then acceptCount(valueObject(child)) end
+					end
+					trusted(row,12,"player")
+				end
+			end
+		end
+	end
+	visitValues(player,0,false)
+
+	-- Keep a name and quantity together within the same card, including tiles
+	-- whose display text and amount are in different nested visual layers.
+	local bags={inventory=true,iteminventory=true,inventoryitems=true,inventorymenu=true,items=true,itemsmenu=true,bag=true,
+		itemsinventory=true,inventorywindow=true,inventoryscreen=true,materials=true,itemstorage=true,owneditems=true,backpackitems=true}
+	local wrappers={main=true,interface=true,container=true,hud=true,menu=true,menus=true,windows=true,holder=true,frames=true,panels=true,lobby=true,screens=true,root=true}
+	local grids={normalitems=true,itemlist=true,itemslist=true,grid=true,itemsgrid=true,entries=true,items=true,list=true,materials=true,consumables=true,scroll=true}
+	local cards={item=true,itemrow=true,itemcard=true,entry=true,row=true,itemframe=true,itemslot=true,itemtile=true,material=true,slot=true}
+	local panels={reroll=true,traits=true,traitsroll=true,traitmenu=true,traitchanger=true,statroll=true,statsreroll=true,statpotentialmenu=true,statcube=true}
+	local function uiKey(node)
+		return (keyOf(node):gsub("screengui$",""):gsub("gui$",""):gsub("ui$",""):gsub("frame$",""))
+	end
+	local function avoid(k)
+		return skipWallet(k) or k=="cost" or k=="costs" or k=="unitinventory" or k=="units" or k=="unitlist"
+			or k=="preview" or k=="selected" or k=="tooltip" or k=="detailsview" or k=="trade" or k=="trading"
+			or k=="crafting" or k=="recipes" or k=="required" or k=="quest" or k=="otherplayer" or k=="otherplayers"
+			or k=="inspect" or k=="product" or k=="matches" or k=="purchases" or k=="rarity" or k=="description"
+			or k:find("reward",1,true) or k:find("offer",1,true) or k:find("sell",1,true) or k:find("trading",1,true)
+	end
+	local function allowedNode(node)
+		local c=node.ClassName
+		return c=="Frame" or c=="ScrollingFrame" or c=="Folder" or c=="CanvasGroup" or c=="ImageLabel" or c=="ImageButton"
+			or c=="TextLabel" or c=="TextButton" or c=="ScreenGui"
+	end
+	local function card(tile)
+		if not ready(tile) then return end
+		local row,takeName,takeCount=makeRow(tile)
+		local cap=90
+		local function part(n,d,role)
+			if d>7 or cap<=0 or budget<=0 or row.ignore then return end
+			cap-=1
+			budget-=1
+			local k=keyOf(n)
+			if avoid(k) then return end
+			if d>0 and (grids[k] or cards[k] or n.ClassName=="ScrollingFrame") then return end
+			if d>0 and exactName(n.Name) then takeName(n.Name) end
+			local tag=identifiers[k] and "name" or quantities[k] and "count" or role
+			if n.ClassName=="TextLabel" or n.ClassName=="TextButton" then
+				local txt=clean(n.ContentText) or clean(n.Text)
+				if txt then
+					if tag=="name" or exactName(txt) then takeName(txt)
+					elseif tag=="count" or txt:lower():match("^x%s*%d") or txt:match("^×%s*%d") or txt:lower():match("^owned%s*:?%s*%d") then takeCount(txt)
+					else
+						local id,qty=txt:gsub("×","x"):match("^(.-)%s+[xX]%s*(%d[%d,]*)$")
+						if not id then id,qty=txt:match("^(.-)%s*:%s*(%d[%d,]*)$") end
+						if id and exactName(id) then takeName(id);takeCount(qty) end
+					end
+				end
+			elseif (k=="itemicon" or k=="icon" or k=="itemimage") and (n.ClassName=="ImageLabel" or n.ClassName=="ImageButton") then
+				row.image=dashboardAsset(n.Image)
+			elseif n.ClassName=="StringValue" and tag=="name" then takeName(n.Value)
+			elseif tag=="count" and valueObject(n)~=nil then takeCount(n.Value) end
+			for _,child in ipairs(n:GetChildren()) do
+				if cap<=0 or budget<=0 then break end
+				if allowedNode(child) or valueObject(child)~=nil then part(child,d+1,tag) end
+			end
+		end
+		part(tile,0,nil)
+		if row.name and row.count and not row.ignore then signals.rows=true;trusted(row,5,"inventory") end
+	end
+	local function inventoryUI(n,depth,list)
+		if depth>12 or budget<=0 then return end
+		budget-=1
+		local k=keyOf(n)
+		if avoid(k) or not allowedNode(n) then return end
+		local grid=grids[k] or n.ClassName=="ScrollingFrame"
+		if not grid and (list or cards[k] or exactName(n.Name) or attr(n,"ItemId") or attr(n,"item_id")) then
+			card(n)
+			if list or cards[k] then return end
+		end
+		for _,v in ipairs(n:GetChildren()) do
+			if budget<=0 then break end
+			inventoryUI(v,depth+1,grid)
+		end
+	end
+	local function visitScreens(node,depth,hidden)
+		if depth>5 or budget<=0 or type(node.GetChildren)~="function" then return end
+		for _,v in ipairs(node:GetChildren()) do
+			budget-=1
+			if budget<=0 then return end
+			local k=uiKey(v)
+			if not allowedNode(v) or avoid(k) then continue end
+			if bags[k] then
+				inventoryUI(v,0,false)
+			elseif counters[k] or panels[k] then
+				signals.counters=true
+				if panels[k] or depth>=2 or hidden then ownPanel(v,true,hidden) end
+			elseif wrappers[k] then
+				visitScreens(v,depth+1,hidden or not visible(v))
+			end
+		end
+	end
+	budget=10500
+	visitScreens(playerGui,0,false)
+	for _,row in ipairs(snapshot.items) do
+		if target[row.name] then
+			row.source=row.panel and "panel" or row.source or "inventory"
+			if row.source=="player" then signals.values=true elseif row.source=="inventory" then signals.rows=true end
+		end
+	end
 
 	local function match(root)
 		local f = fields(root,7,350)
@@ -1582,8 +1795,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v005")
-gui:SetAttribute("Build","cb502fc8aa15")
+gui:SetAttribute("Version","v006")
+gui:SetAttribute("Build","fd42eea208f2")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
