@@ -154,7 +154,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v003",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v004",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -421,7 +421,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v003",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v004",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -830,6 +830,32 @@ end
 		return nil
 	end
 
+-- Names shown in the wallet, owned-item rows and the game's own value objects.
+-- Keep limited, perfect, gift and event variants separate from their base items.
+local balanceNames = {
+	gem="Gems", gems="Gems", gemamount="Gems", gold="Gold", goldamount="Gold",
+	pearls="Pearls", summerpearls="Pearls", resourcesummerpearls="Pearls",
+	halloweencandies="Candies", resourcehalloweencandies="Candies", candies="Candies",
+	rerolltoken="Reroll Token", rerolltokens="Reroll Token", traitrerolltoken="Reroll Token", traitrerolltokens="Reroll Token",
+	starremnant="Star Remnant", starremnants="Star Remnant", starremnantlimited="Star Remnant (Limited)",
+	statcube="Stat Cube", statcubes="Stat Cube", rerollstatall="Stat Cube",
+	perfectstatcube="Perfect Stat Cube", perfectstatcubes="Perfect Stat Cube", rerollstatspecific="Perfect Stat Cube",
+}
+local function balanceName(v)
+	if type(v)~="string" then return nil end
+	return balanceNames[(v:lower():gsub("[%s_%-()]",""))]
+end
+local function estimate(v)
+	return type(v)=="string" and v:gsub("<[^>]->",""):find("[kKmM]%s*[xX]?%s*$") and true or nil
+end
+local function ownedCost(v, name)
+	-- Only in a matching, visible balance tile. Never treat generic fractions as stock.
+	if type(v)~="string" or not name then return nil end
+	local owned,cost = v:match("^%s*(%d[%d,]*)%s*/%s*(%d+)%s*$")
+	if cost=="1" or (cost=="5" and name=="Star Remnant") then return dashboardCount(owned) end
+	return nil
+end
+
 local function readOwnedInventory(player, playerGui)
 	local items,seen = {},{}
 	local partial,full = false,false
@@ -873,11 +899,12 @@ local function readOwnedInventory(player, playerGui)
 	end
 	local function add(label,amount,rarity,image)
 		local name,n = clean(label),dashboardCount(amount)
+		name=balanceName(name) or name
 		if not name or not n or name:match("^%d+$") then
 			partial=true
 			return
 		end
-		if n==0 then return end
+		if n==0 and not balanceName(name) then return end
 		local k = name:lower()
 		if k=="item" or k=="item name" or k=="empty" or k=="name" or k=="none" or k=="..." or excluded(k) then
 			partial=true
@@ -886,7 +913,9 @@ local function readOwnedInventory(player, playerGui)
 		local old = seen[k]
 		if old then
 			if metadataOnly then old.image=old.image or dashboardAsset(image)
-			elseif old.count~=n then partial=true
+			elseif old.count~=n then
+				partial=true
+				if old.estimate and not estimate(amount) then old.count,old.estimate=n,nil end
 			else
 				old.image=old.image or dashboardAsset(image)
 				old.rarity=old.rarity or clean(rarity)
@@ -899,7 +928,7 @@ local function readOwnedInventory(player, playerGui)
 			partial=true
 			return
 		end
-		local row = {name=name,count=n,rarity=clean(rarity),image=dashboardAsset(image)}
+		local row = {name=name,count=n,estimate=estimate(amount),rarity=clean(rarity),image=dashboardAsset(image)}
 		seen[k]=row
 		table.insert(items,row)
 	end
@@ -965,7 +994,7 @@ local function readOwnedInventory(player, playerGui)
 			local field,kind = key(child),child.ClassName
 			if kind=="TextLabel" or kind=="TextButton" then
 				if ids[field] then fields.name=fields.name or clean(child.Text)
-				elseif qty[field] then fields.amount=fields.amount or dashboardCount(child.Text)
+				elseif qty[field] then if not fields.amount and dashboardCount(child.Text) then fields.amount=child.Text end
 				elseif field=="rarity" then fields.rarity=clean(child.Text) end
 			end
 			if (kind=="ImageLabel" or kind=="ImageButton") and icons[field] then
@@ -1058,11 +1087,26 @@ local function readDashboard(player, playerGui)
 		end
 		scan(root,depth)
 	end
-	local function fields(root, depth, cap)
+	local function fields(root, depth, cap, walletOnly)
 		local out = {}
 		walk(root,depth,cap,function(node,k)
 			if k=="chat" or k=="player" or k=="players" or k=="playerlist" or k=="leaderboard" or k=="scoreboard" or k=="party" then return false end
-			if k~="asset" then out[k] = out[k] or label(node) end
+			if walletOnly then
+				if k:find("shop",1,true) or k:find("gift",1,true) or k:find("template",1,true) or k:find("preview",1,true)
+					or k:find("offer",1,true) or k:find("store",1,true) or k:find("reward",1,true) or k:find("price",1,true)
+					or k=="trade" or k=="quests" then return false end
+				local text=label(node)
+				if text then
+					local name=balanceName(text)
+					if name and out.foundName and name~=out.foundName then out.ambiguous=true end
+					out.foundName = name or out.foundName
+					if text:match("^%s*%d[%d,]*%s*/%s*%d+%s*$") then
+						if out.ownedCost and out.ownedCost~=text then out.ambiguous=true end
+						out.ownedCost=text
+					end
+				end
+			end
+			if k~="asset" and k~="ambiguous" and k~="foundname" and k~="ownedcost" then out[k] = out[k] or label(node) end
 			if (k=="icon" or k=="itemimage" or k=="portrait" or k=="unitimage" or k=="image" or k=="uniticon" or k=="thumbnail" or k=="itemicon" or k=="unitportrait")
 				and (node:IsA("ImageLabel") or node:IsA("ImageButton")) and node.ImageTransparency ~= 1 then
 				local asset=dashboardAsset(node.Image)
@@ -1114,7 +1158,7 @@ local function readDashboard(player, playerGui)
 			local name = f.itemname or f.rewardname or f.namelabel or f.name or f.title
 			local count = dashboardCount(f.amount or f.count or f.quantity or f.itemcount or f.owned or f.stack)
 			if name and count then
-				table.insert(list,{name=name,count=count,rarity=f.rarity,image=f.asset})
+				table.insert(list,{name=balanceName(name) or name,count=count,rarity=f.rarity,image=f.asset})
 				return false
 			end
 			return true
@@ -1122,42 +1166,101 @@ local function readDashboard(player, playerGui)
 		return list
 	end
 	snapshot.items, snapshot.itemsState = readOwnedInventory(player, playerGui)
-	-- Only known currency values in the local player's stats or currency bar.
-	local money = {gems="Gems",gem="Gems",diamonds="Diamonds",gold="Gold",coins="Coins",pearls="Pearls",
-		rerolltoken="Reroll Token",rerolltokens="Reroll Token",traitrerolls="Trait Rerolls",rerolls="Rerolls",tokens="Tokens",["token"]="Token",statcubes="Stat Cube",
-		summertokens="Summer Tokens",summercoins="Summer Coins",shells="Shells",pearlshells="Pearl Shells"}
-	local function currency(amountNode, key, image)
-		local name = money[key]
-		if not name or not amountNode then return end
-		local qty = label(amountNode)
-		if amountNode:IsA("IntValue") or amountNode:IsA("NumberValue") or amountNode:IsA("StringValue") then qty=tostring(amountNode.Value) end
-		qty = dashboardCount(qty)
+	-- Exact player values take precedence over abbreviated text and cached menu rows.
+	local extra = {diamonds="Diamonds",coins="Coins",traitrerolls="Trait Rerolls",rerolls="Rerolls",
+		tokens="Tokens",["token"]="Token",summertokens="Summer Tokens",summercoins="Summer Coins",shells="Shells",pearlshells="Pearl Shells"}
+	local byName,priority={},{}
+	for _,item in ipairs(snapshot.items) do
+		local key=item.name:lower()
+		byName[key]=item
+		priority[key]=item.estimate and 1 or 4
+	end
+	local function currency(name,raw,image,rank,asCost)
+		if not name then return end
+		local qty=asCost and ownedCost(raw,name) or (not asCost and dashboardCount(raw))
 		if not qty then return end
-		for _,row in ipairs(snapshot.items) do
-			if row.name:lower():gsub("[%s_%-]","")==name:lower():gsub("[%s_%-]","") then
-				row.image = row.image or image
-				return
+		local k=name:lower()
+		local row=byName[k]
+		local approx=estimate(raw)
+		if approx then rank=2 end
+		if not row then
+			if #snapshot.items>=2000 then
+				snapshot.itemsState="partial"
+				if not balanceName(name) then return end
+				local replace
+				for i=#snapshot.items,1,-1 do
+					if not balanceName(snapshot.items[i].name) then replace=i break end
+				end
+				if not replace then return end
+				byName[snapshot.items[replace].name:lower()]=nil
+				table.remove(snapshot.items,replace)
 			end
-		end
-		if #snapshot.items < 2000 then
-			table.insert(snapshot.items,{name=name,count=qty,image=image})
+			row={name=name}
+			table.insert(snapshot.items,row)
+			byName[k]=row
 			if snapshot.itemsState=="unavailable" then snapshot.itemsState="partial" end
 		end
+		if not row.count or rank>(priority[k] or 0) then
+			row.count,row.estimate,priority[k]=qty,approx,rank
+		end
+		-- A whole icon for the matching wallet item beats an inventory frame.
+		if image then row.image=image end
 	end
-	if stats then
-		for _,value in ipairs(stats:GetChildren()) do currency(value,keyOf(value)) end
+	local function values(folder,rank)
+		if not folder or type(folder.GetChildren)~="function" then return end
+		for _,v in ipairs(folder:GetChildren()) do
+			local name=balanceName(v.Name) or extra[keyOf(v)]
+			if name and (v:IsA("IntValue") or v:IsA("NumberValue") or v:IsA("StringValue")) then
+				currency(name,v.Value,nil,rank)
+			end
+		end
 	end
-	for _,screenName in ipairs({"Main","MainUI","HUD","CurrencyUI","Currencies","CurrencyDisplay"}) do
-		local base = path(playerGui,screenName)
-		local row = path(base,"Currencies") or path(base,"Currency") or path(base,"TopBar") or base
-		if row then
-			for _,v in ipairs(row:GetChildren()) do
-				local k=keyOf(v)
-				if money[k] and visible(v) then
-					currency(path(v,"Amount") or path(v,"Count") or path(v,"Value") or v,k,fields(v,3,30).asset)
+	values(stats,8)
+	values(path(player,"_stats"),9)
+	local function ownPanel(root,isCounter)
+		local remaining=420
+		local function scan(node,d)
+			if not node or d>7 or remaining<=0 or not visible(node) then return end
+			remaining-=1
+			local k=keyOf(node)
+			if k:find("shop",1,true) or k:find("gift",1,true) or k:find("template",1,true) or k:find("preview",1,true)
+				or k:find("offer",1,true) or k:find("store",1,true) or k:find("reward",1,true) or k:find("price",1,true)
+				or k=="chat" or k=="party" or k=="players" or k=="leaderboard" or k=="trade" or k=="quests"
+				or node:IsA("TextBox") or node:IsA("ViewportFrame") then return end
+			local name=balanceName(node.Name) or extra[k]
+			if name or (isCounter and d>0 and (node:IsA("GuiObject") or node:IsA("Folder"))) then
+				local f=fields(node,2,26,true)
+				local title=f.foundName or f.itemname or f.namelabel or f.title or f.name
+				if title then name=balanceName(title) or (not isCounter and name) end
+				if name and not f.ambiguous then
+					local raw=f.owned or f.balance or f.amount or f.count or f.quantity or f.value or f.itemcount or f.amountlabel or f.quantitylabel or label(node)
+					if isCounter then
+						if f.owned or f.balance then currency(name,raw,f.asset,7)
+						else currency(name,f.ownedCost or raw,f.asset,7,true) end
+					else
+						currency(name,raw,f.asset,6)
+					end
+					if raw or (isCounter and f.ownedCost) then return end
+				end
+			end
+			if d<7 and type(node.GetChildren)=="function" then
+				for _,child in ipairs(node:GetChildren()) do
+					if remaining<=0 then break end
+					scan(child,d+1)
 				end
 			end
 		end
+		scan(root,0)
+	end
+	for _,screenName in ipairs({"Main","MainUI","HUD","CurrencyUI","Currencies","CurrencyDisplay","spawn_units","LobbyUI","LobbyHUD"}) do
+		local base = path(playerGui,screenName)
+		if base then
+			local wallet=path(base,"Currencies") or path(base,"Currency") or path(base,"TopBar") or path(base,"Resources")
+			ownPanel(wallet or base,false)
+		end
+	end
+	for _,screenName in ipairs({"TraitReroll","TraitRerollUI","trait_reroll","TraitRerollGui","StatReroll","StatRerollUI","StatPotential","StatPotentialUI"}) do
+		ownPanel(path(playerGui,screenName),true)
 	end
 
 	local function match(root)
@@ -1305,8 +1408,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v003")
-gui:SetAttribute("Build","e86592df9319")
+gui:SetAttribute("Version","v004")
+gui:SetAttribute("Build","bec31a7ad250")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
