@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v015",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v016",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -750,7 +750,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v015",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v016",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2035,7 +2035,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v015"
+	snapshot.reader="v016"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -4020,23 +4020,6 @@ local function findSpot(lane,percent,terrain,road,units,skip,preferHigh)
 	end
 end
 
-local function atPoint(cam,point,fn)
-	local cf,mode=cam.CFrame,cam.CameraType
-	local focus=cam.Focus
-	local ok,result=pcall(function()
-		cam.CameraType=Enum.CameraType.Scriptable
-		cam.CFrame=CFrame.lookAt(point+Vector3.new(0,24,6),point)
-		cam.Focus=CFrame.new(point)
-		task.wait(.19)
-		return fn()
-	end)
-	cam.CFrame=cf
-	cam.Focus=focus
-	cam.CameraType=mode
-	if not ok then error(result) end
-	return result
-end
-
 -- All overrides are client visuals. Never remove parts or alter collision, queries or terrain.
 local function visualSettings(root,hub,refresh)
 	local perf={clear=false,boost=false}
@@ -4213,8 +4196,8 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 	local title,detail="ตั้งลำดับจากบนลงล่าง","จำนวน 0 ข้ามวาง • ขั้น 0 ข้ามอัป"
 	local fills,knob,slider,dragging
 	local placed,tried,priority={}, {}, {}
-	local laneId,requestId,lastWave,deadline=1,0,0,0
-	local focusLock,opened,flag,roundSeen
+	local laneId,requestId,lastWave=1,0,0
+	local flag,roundSeen
 	local lastVote,upIndex=0,0
 	local function path(p,...)
 		for i=1,select("#",...) do
@@ -4296,7 +4279,6 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 	local function roundReset()
 		placed,tried,priority={},{},{}
 		laneId,lastWave,lastVote,upIndex=1,0,0,0
-		deadline=0
 		gui:SetAttribute("AutoPlaced",0)
 		gui:SetAttribute("AutoUpgrades",0)
 		gui:SetAttribute("AutoSkips",0)
@@ -4531,148 +4513,116 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 	end
 
 
-	local function panel()
-		return path(root,"UnitUpgrade2","Main")
-	end
-	local function placing() return visible(path(root,"PlacementInfo","pc","Frame","Place")) end
-	local device
 	local function valid(id)
 		return not closed and active and id==requestId and gui.Parent==root and minimized() and allowed()
-			and not input:GetFocusedTextBox() and not game:GetService("GuiService").MenuIsOpen
 	end
-	local function sendKey(id,name)
-		if not valid(id) then return false end
-		local k=Enum.KeyCode[name]
-		device:SendKey(true,k,false)
-		task.wait(.075)
-		device:SendKey(false,k,false)
-		task.wait(.18)
-		return true
+	-- Auto Play talks to the game directly. It never moves the camera or the mouse.
+	local function invoke(name,...)
+		local folder=game:GetService("ReplicatedStorage"):FindFirstChild("endpoints")
+		folder=folder and folder:FindFirstChild("client_to_server")
+		local remote=folder and folder:FindFirstChild(name)
+		if not remote then return false end
+		local args=table.pack(...)
+		local reply
+		task.spawn(function() reply={pcall(remote.InvokeServer,remote,table.unpack(args,1,args.n))} end)
+		local limit=os.clock()+6
+		while not reply and os.clock()<limit do task.wait(.05) end
+		return reply~=nil and reply[1] and reply[2]~=false
 	end
-	local function point(id,p,b)
-		if not valid(id) then return false end
-		local inset=game:GetService("GuiService"):GetGuiInset()
-		local view=workspace.CurrentCamera.ViewportSize
-		if p.X<4 or p.Y<inset.Y+3 or p.X>view.X-4 or p.Y>view.Y-4 then return false end
-		local pt=device.ScreenInsets==Enum.ScreenInsets.None and p or p-inset
-		local function clear()
-			if not valid(id) or b and not visible(b) then return false end
-			for _,v in ipairs(root:GetGuiObjectsAtPosition(p.X-inset.X,p.Y-inset.Y)) do
-				if b and (v==b or v:IsDescendantOf(b)) then return true end
-				if v:IsA("GuiButton") and v.Active then return false end
+	local roster,rosterAt,defs={},-60,{}
+	local function readRoster(now)
+		if now-rosterAt<(next(roster) and 10 or 2) then return end
+		rosterAt=now
+		pcall(function()
+			local src=game:GetService("ReplicatedStorage").src
+			local own=require(src.Loader).load_client_service(script,"GUIService").session
+			if own.player~=game:GetService("Players").LocalPlayer then return end
+			local units=require(src.Data.Units)
+			local data=own.collection.collection_profile_data
+			local fresh={}
+			for i=1,6 do
+				local uid=data.equipped_units[i] or data.equipped_units[tostring(i)]
+				local unit=uid and data.owned_units[uid]
+				if unit then fresh[i]={uuid=tostring(uid),info=units[unit.unit_id] or {}} end
 			end
-			return not b
-		end
-		if not clear() then return false end
-		if not pcall(function() device:SendMousePosition(pt) end) then return false end
-		task.wait(.16)
-		if not clear() or (input:GetMouseLocation()-p).Magnitude>4 then return false end
-		device:SendMouseButton(pt,Enum.UserInputType.MouseButton1,true,0)
-		task.wait(.085)
-		device:SendMouseButton(pt,Enum.UserInputType.MouseButton1,false,0)
-		task.wait(.24)
-		return true
+			defs=units
+			if next(fresh) then roster=fresh end
+		end)
 	end
-	local function click(id,n)
-		if not n or not n:IsA("GuiButton") or not visible(n) or not n.Active then return false end
-		local inset=game:GetService("GuiService"):GetGuiInset()
-		return point(id,n.AbsolutePosition+n.AbsoluteSize*.5+inset,n)
+	local function stat(model,name)
+		local stats=model:FindFirstChild("_stats")
+		local value=stats and stats:FindFirstChild(name)
+		return value and value.Value
 	end
-	local function aim(id,cam,p)
-		local xy,inside=cam:WorldToViewportPoint(p)
-		if not inside then return false end
-		return point(id,Vector2.new(xy.X,xy.Y))
+	local function slotOf(model)
+		if stat(model,"player")~=game:GetService("Players").LocalPlayer or stat(model,"parent_unit") then return end
+		local uuid=stat(model,"uuid")
+		for i,unit in pairs(roster) do if unit.uuid==uuid then return i end end
 	end
-	local function sameUnit(name)
-		local tag=path(panel(),"Main","UnitName")
-		return tag and visible(tag) and tag.Text==name
+	local function costScale(model)
+		local data=workspace:FindFirstChild("_DATA")
+		data=data and data:FindFirstChild("LevelModifiers")
+		data=data and data:FindFirstChild("player_cost_scale")
+		local scale=(data and tonumber(data.Value) or 1)*(tonumber(stat(model,"upgrade_cost_multiplier")) or 1)
+		local cheap=game:GetService("Players").LocalPlayer:GetAttribute("_negate_high_cost")
+		return (tonumber(cheap) or 0)>0 and math.min(scale,1) or scale
 	end
-	-- When chat covers the close button, deselect on unoccupied ground.
-	local function clearSelection(id,name)
-		if not sameUnit(name) or placing() or not valid(id) then return end
-		local cam=workspace.CurrentCamera
-		local terrain=workspace:FindFirstChild("_terrain")
-		local road=workspace:FindFirstChild("_road")
-		local units=workspace:FindFirstChild("_UNITS")
-		for _,offset in ipairs({{.635,.56},{.43,.57},{.54,.4},{.65,.69},{.48,.7},{.57,.61}}) do
-			local p=cam.ViewportSize*Vector2.new(offset[1],offset[2])
-			local ray=cam:ViewportPointToRay(p.X,p.Y)
-			local hit=workspace:Raycast(ray.Origin,ray.Direction*500)
-			if not hit or not (terrain and hit.Instance:IsDescendantOf(terrain) or road and hit.Instance:IsDescendantOf(road)) then continue end
-			local occupied=false
-			if units then
-				for _,unit in ipairs(units:GetChildren()) do
-					if unit:IsA("Model") and (placementCenter(unit)-hit.Position).Magnitude<4 then occupied=true break end
-				end
-			end
-			if not occupied and sameUnit(name) and not placing() and point(id,p) then return end
-		end
+	local function refreshUnit(item)
+		local model=item.model
+		if not model or not model.Parent then item.max=true return end
+		item.level=tonumber(stat(model,"upgrade")) or item.level
+		local most=tonumber(stat(model,"max_upgrade"))
+		item.max=most~=nil and item.level>=most
+		local info=defs[stat(model,"id")] or (roster[item.i] or {}).info
+		local step=info and info.upgrade and info.upgrade[item.level+1]
+		item.cost=step and tonumber(step.cost) and math.ceil(step.cost*costScale(model)) or 0
 	end
-	local function dismiss(id)
-		if opened and sameUnit(opened) then
-			if not click(id,path(panel(),"Close")) then clearSelection(id,opened) end
-		end
-		if not visible(panel()) then opened=nil end
+	local function showPlaced()
+		local sequence={}
+		for _,p in ipairs(placed) do table.insert(sequence,tostring(p.i)) end
+		gui:SetAttribute("PlacedSlots",table.concat(sequence,","))
+		gui:SetAttribute("AutoPlaced",#placed)
 	end
-	local function observeUnit(units,old,spot)
-		for _,m in ipairs(units:GetChildren()) do
-			if not old[m] and m:IsA("Model") then
-				local delta=placementCenter(m)-spot
-				if math.abs(delta.Y)<9 and delta.X*delta.X+delta.Z*delta.Z<8 then return m end
+	-- Units placed by hand or before the HUB was reloaded count as well.
+	local function syncUnits(units,rows)
+		local known={}
+		for _,item in ipairs(placed) do if item.model then known[item.model]=true end end
+		for _,model in ipairs(units:GetChildren()) do
+			local i=not known[model] and model:IsA("Model") and slotOf(model)
+			if i and rows[i] then
+				table.insert(placed,{i=i,name=rows[i].name,model=model,spot=placementCenter(model),cost=0,nextTry=0,level=0})
+				showPlaced()
 			end
 		end
+		for _,item in ipairs(placed) do refreshUnit(item) end
 	end
 	local function tryPlace(id,row,units,spot,high)
-		local cam=workspace.CurrentCamera
+		local unit=roster[row.i]
+		local balance=money()
+		if not unit or not balance or balance<row.cost or not valid(id) then return end
 		local old={}
 		for _,m in ipairs(units:GetChildren()) do old[m]=true end
-		return atPoint(cam,spot,function()
-			if not valid(id) or placing() or visible(panel()) or not workspace._waves_started.Value then return end
-			local card=team()[row.i]
-			local before=money()
-			if not card or card.name~=row.name or not before or before<card.cost then return end
-			local button=slotCard(path(root,"spawn_units","Lives","Frame","Units"),row.i)
-			if not click(id,button) then return end
-			if not placing() then task.wait(.25) end
-			if not placing() then return end
-			focusLock=true
-			local clicked=aim(id,cam,spot)
-			local unit
-			if clicked then
-				for _=1,10 do
-					unit=observeUnit(units,old,spot)
-					if unit and sameUnit(row.name) then break end
-					if not valid(id) then break end
-					task.wait(.085)
-				end
+		invoke("spawn_unit",unit.uuid,CFrame.new(spot))
+		local found
+		for _=1,20 do
+			for _,m in ipairs(units:GetChildren()) do
+				if not old[m] and m:IsA("Model") and slotOf(m)==row.i then found=m break end
 			end
-			if placing() then sendKey(id,"Q") end
-			focusLock=false
-			if sameUnit(row.name) then opened=row.name end
-			-- During replication lag the upgrade card and a debit can arrive before the model.
-			local after=money()
-			local paid=opened==row.name and after and after<before and not placing()
-			if clicked and (unit or paid) then
-				local rec={i=row.i,name=row.name,model=unit,spot=spot,high=high,cost=0,nextTry=0,level=0}
-				table.insert(placed,rec)
-				local sequence={}
-				for _,p in ipairs(placed) do table.insert(sequence,tostring(p.i)) end
-				gui:SetAttribute("PlacedSlots",table.concat(sequence,","))
-				gui:SetAttribute("PlacePct"..row.i,percent)
-				gui:SetAttribute("PlaceSpot"..row.i,spot)
-				priority[row.i]=high
-				gui:SetAttribute("AutoPlaced",#placed)
-				gui:SetAttribute("AutoLastSlot",row.i)
-				gui:SetAttribute("AutoLastSpot",spot)
-				gui:SetAttribute("AutoLastPct",percent)
-				laneId+=1
-				report("วางแล้ว "..#placed.." ตัว",row.name.." • "..percent.."%")
-				dismiss(id)
-				return true
-			end
-			dismiss(id)
-			return false
-		end)
+			if found then break end
+			task.wait(.1)
+		end
+		if not found then return false end
+		table.insert(placed,{i=row.i,name=row.name,model=found,spot=spot,high=high,cost=0,nextTry=0,level=0})
+		showPlaced()
+		gui:SetAttribute("PlacePct"..row.i,percent)
+		gui:SetAttribute("PlaceSpot"..row.i,spot)
+		gui:SetAttribute("AutoLastSlot",row.i)
+		gui:SetAttribute("AutoLastSpot",spot)
+		gui:SetAttribute("AutoLastPct",percent)
+		priority[row.i]=high
+		laneId+=1
+		report("วางแล้ว "..#placed.." ตัว",row.name.." • "..percent.."%")
+		return true
 	end
 	local function nextCard(rows,now)
 		local chosen=0
@@ -4696,30 +4646,29 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 	end
 	local function deploy(id,row,lane,units)
 		local i=row.i
+		if not roster[i] then report("รอข้อมูลทีม","ยังอ่านยูนิตช่อง "..i.." ไม่ได้") return end
+		local info=roster[i].info
+		local either=info.hybrid_placement==true
 		local retry=tried[i] or {positions={},attempt=0,after=0}
 		if retry.attempt>=8 then retry={positions={},attempt=0,after=0} end
-		local high=priority[i] or false
-		if retry.attempt%2==1 then high=not high end
+		local high=info.hill_unit==true
+		if either then
+			high=priority[i] or false
+			if retry.attempt%2==1 then high=not high end
+		end
 		local terrain,road=workspace:FindFirstChild("_terrain"),workspace:FindFirstChild("_road")
 		local spot=findSpot(lane,percent,terrain,road,units,retry.positions,high)
-		if not spot then
+		if not spot and either then
 			high=not high
 			spot=findSpot(lane,percent,terrain,road,units,retry.positions,high)
-		end
-		for _,p in ipairs(placed) do
-			if spot and (spot-p.spot).Magnitude<4 then
-				table.insert(retry.positions,p.spot)
-				spot=findSpot(lane,percent,terrain,road,units,retry.positions,high)
-			end
 		end
 		local result=false
 		if spot then
 			report("กำลังวางช่อง "..i,high and "หาจุดบนเนิน" or "หาจุดบนพื้น")
 			result=tryPlace(id,row,units,spot,high)
 		end
-		if not valid(id) then return end
 		if result then tried[i]=nil
-		elseif result==false then
+		elseif result==false and valid(id) then
 			if spot then table.insert(retry.positions,spot) end
 			retry.attempt+=1
 			retry.after=os.clock()+(retry.attempt>=8 and 45 or retry.attempt>=5 and 8 or .6)
@@ -4727,75 +4676,21 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			report(spot and "หาจุดใหม่ • ช่อง "..i or "ไม่พบพื้นที่วาง","ลองอีกฝั่งหรือปรับระยะวาง")
 		end
 	end
-	local function stageNo(panelMain)
-		local titleNode=path(panelMain,"StatsBg","Lists","StatsTitle","Title")
-		if not titleNode or not visible(titleNode) then return end
-		return tonumber(titleNode.Text:match("%[(%d+)%]") or titleNode.Text:match("(%d+)"))
-	end
-	local function paidUpgrade(id,item,balance)
-		local main=path(panel(),"Main")
-		local level=stageNo(main)
-		if not level or not sameUnit(item.name) then return false end
-		local btn=path(main,"Buttons","Upgrade")
-		local label=path(btn,"Main","Text")
-		local cost=amount(label)
-		item.level=level
-		item.cost=cost or 0
-		if label and label.Text:lower():match("max") then item.max=true end
-		local cap=levels[item.i]
-		-- A zero disables upgrading that slot, MAX still requires a visible price.
-		if cap==0 or (cap~=21 and level>=cap) then return false end
-		if not item.max and cost and cost>0 and balance>=cost and (money() or -1)>=cost and valid(id) and upgrade then
-			if click(id,btn) then
-				task.wait(.25)
-				local new=stageNo(main)
-				if new and new>level and sameUnit(item.name) then
-					item.level=new
-					item.cost=amount(label) or 0
-					gui:SetAttribute("AutoUpgrades",gui:GetAttribute("AutoUpgrades")+1)
-					gui:SetAttribute("LastUpgrade"..item.i,new)
-					report("ช่อง "..item.i.." • ขั้น "..new,item.name)
-					return true
-				end
-			end
+	local function upgradeUnit(id,item,now)
+		if not valid(id) or not upgrade then return false end
+		local before=item.level
+		item.nextTry=now+4
+		invoke("upgrade_unit_ingame",item.model)
+		for _=1,15 do
+			refreshUnit(item)
+			if item.level>before then break end
+			task.wait(.1)
 		end
-		return false
-	end
-	local function upgradeSelected(id,balance)
-		local node=path(panel(),"Main","UnitName")
-		if not node or not visible(node) then return end
-		local match
-		for _,v in pairs(team()) do
-			if v.name==node.Text then
-				if match then return end
-				match=v
-			end
-		end
-		if not match or levels[match.i]==0 then return end
-		if not paidUpgrade(id,match,balance) then
-			if play.cancelFarm then clearSelection(id,match.name) end
-			report("ช่อง "..match.i.." • ขั้น "..(match.level or "–"),"รอเงินหรือถึงระดับที่ตั้งไว้")
-		end
-		return true
-	end
-	local function openUpgrade(id,item,balance,now)
-		local cam=workspace.CurrentCamera
-		local pos=item.spot+Vector3.new(0,.9,0)
-		if item.model then
-			local center=placementCenter(item.model)
-			if (center-item.spot).Magnitude>6 then return false end
-			pos=center-Vector3.new(0,.5,0)
-		end
-		item.nextTry=now+5
-		atPoint(cam,pos,function()
-			if not valid(id) or placing() or visible(panel()) then return end
-			if not aim(id,cam,pos) then return end
-			if not visible(panel()) then task.wait(.28) end
-			if not sameUnit(item.name) then return end
-			opened=item.name
-			paidUpgrade(id,item,balance)
-			dismiss(id)
-		end)
+		if item.level<=before then return false end
+		item.nextTry,item.misses=0,0
+		gui:SetAttribute("AutoUpgrades",gui:GetAttribute("AutoUpgrades")+1)
+		gui:SetAttribute("LastUpgrade"..item.i,item.level)
+		report("ช่อง "..item.i.." • ขั้น "..item.level,item.name)
 		return true
 	end
 	local function lastWaveNow()
@@ -4807,11 +4702,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		if focus and not lastWaveNow() then
 			local item,hold=focusPick(placed,levels,focus,balance,now)
 			if item then
-				local level=item.level
-				openUpgrade(id,item,balance,now)
-				if item.level>level then
-					item.nextTry,item.misses=0,0
-				elseif not item.max and item.cost<=balance then
+				if not upgradeUnit(id,item,now) and not item.max then
 					item.misses=(item.misses or 0)+1
 					if item.misses>=3 then item.misses,item.restUntil=0,os.clock()+30 end
 				end
@@ -4827,8 +4718,8 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			local item=placed[upIndex]
 			local cap=levels[item.i]
 			if cap==0 or (cap<21 and item.level>=cap) or item.max or item.cost>balance or item.nextTry>now then continue end
-			if item.model and not item.model.Parent then item.max=true continue end
-			if openUpgrade(id,item,balance,now) then return true end
+			upgradeUnit(id,item,now)
+			return true
 		end
 		return false
 	end
@@ -4842,24 +4733,22 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		lastWave=num.Value
 		local solo=#game:GetService("Players"):GetPlayers()==1
 		local now=os.clock()
-		if not device then device=input:CreateVirtualInput() end
-		if opened then dismiss(id) return end
-		if placing() then report("พักให้วางตัว","ยกเลิกการวางเพื่อเล่นต่อ") return end
+		readRoster(now)
 		if not started.Value then
 			report("รอเริ่มด่าน","เริ่มอัตโนมัติเฉพาะตอนเล่นคนเดียว")
 			local yes=path(root,"VoteStart","Holder","ButtonHolder","Yes")
-			if placingOn and solo and visible(yes) and now-lastVote>4 and click(id,yes) then lastVote=now end
+			if placingOn and solo and visible(yes) and now-lastVote>4 then
+				lastVote=now
+				invoke("vote_start")
+			end
 			return
 		end
 		local balance=money()
 		local units=workspace:FindFirstChild("_UNITS")
 		if not balance or not units then report("รอข้อมูลด่าน","ยังไม่พบเงินในด่าน") return end
-		if visible(panel()) then
-			if upgrade and upgradeSelected(id,balance) then return end
-			report("พักให้ผู้เล่น","ปิดเมนูยูนิตเพื่อเล่นต่อ")
-			return
-		end
+		if not next(roster) then report("รอข้อมูลทีม","ยังอ่านทีมจากเกมไม่ได้") return end
 		local rows=team()
+		syncUnits(units,rows)
 		local row,chosen
 		if placingOn then
 			row,chosen=nextCard(rows,now)
@@ -4870,19 +4759,18 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 				return
 			end
 			local vote=path(root,"VoteSkip","Holder","ButtonHolder","Yes")
-			if skip and solo and visible(vote) and now-lastVote>4 and click(id,vote) then
+			if skip and solo and visible(vote) and now-lastVote>4 then
 				lastVote=now
-				gui:SetAttribute("AutoSkips",gui:GetAttribute("AutoSkips")+1)
-				report("ข้ามเวฟ "..num.Value,"วางแล้ว "..#placed.." ตัว")
+				if invoke("vote_wave_skip") then
+					gui:SetAttribute("AutoSkips",gui:GetAttribute("AutoSkips")+1)
+					report("ข้ามเวฟ "..num.Value,"วางแล้ว "..#placed.." ตัว")
+				end
 				return
 			end
 			if row then report("รอเงินช่อง "..row.i,balance.." / "..row.cost.." ¥") return end
 		end
-		if upgrade and balance>0 and #placed>0 and now>=deadline then
-			deadline=now+1.8
-			if upgradeOne(id,balance) then return end
-		end
-		if not placingOn and #placed==0 then report("เลือกยูนิตเพื่ออัป","คลิกตัวที่วางในด่านเพื่ออัปตามขั้น")
+		if upgrade and balance>0 and #placed>0 and upgradeOne(id,balance) then return end
+		if #placed==0 and not placingOn then report("ยังไม่มียูนิตให้อัป","วางยูนิตในด่านก่อน")
 		elseif placingOn and chosen==0 then report("ไม่มีช่องที่วางได้","เลือกจำนวนอย่างน้อยหนึ่งตัว")
 		else report("เวฟ "..num.Value.." • "..#placed.." ตัว",balance.." ¥") end
 	end
@@ -4906,12 +4794,10 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			local ok,issue=pcall(cycle,id)
 			if not ok and active and id==requestId then
 				gui:SetAttribute("AutoProblem",tostring(issue):sub(1,170))
-				if focusLock and placing() then pcall(sendKey,id,"Q") end
-				stop("ตรวจการควบคุมเกม")
-				report("หยุดอัตโนมัติ","เปิดใหม่เมื่อเกมพร้อมรับปุ่มและเมาส์")
+					stop("ระบบอัตโนมัติมีปัญหา")
+				report("หยุดอัตโนมัติ","ลองเปิดสวิตช์ใหม่")
 			end
-			focusLock=false
-			working=false
+				working=false
 			schedule(placingOn and .88 or 1.2)
 		end)
 	end
@@ -4947,8 +4833,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v015")
-gui:SetAttribute("Build","953bdaae448c")
+gui:SetAttribute("Version","v016")
+gui:SetAttribute("Build","029f0246971f")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
