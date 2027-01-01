@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v010",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v011",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -557,7 +557,15 @@ local shapes = {
 	{"txt",256,444.3333,337,49.6667,"—",16,"C6C4C8","medium","left",0,"kaiLeft3"},
 	{"txt",591,444.3333,323,49.6667,"—",16,"FAF9F7","bold","right",0,"kaiRight3"},
 	{"txt",254,493,660,27,"",14,"99989F","medium","left",0,"kaiFooter"},
-	{"txt",234,525,700,34,"อ่านอย่างเดียว • ไม่สุ่ม ไม่ขาย และไม่ใช้ของ",15,"FF9952","bold","center",0,""},
+	{"box",234,528,226,32,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",239,528,216,32,"Cosmic Cat",14,"FAF9F7","bold","center",0,"kaiCatLabel"},
+	{"hit",234,528,226,32,10,"kaiCat","Cosmic Cat"},
+	{"box",471,528,226,32,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",476,528,216,32,"Summer Hunt",14,"FAF9F7","bold","center",0,"kaiHuntLabel"},
+	{"hit",471,528,226,32,10,"kaiHunt","Summer Hunt"},
+	{"box",708,528,226,32,10,"FF9952","",0,1,"FF782D",75},
+	{"txt",713,528,216,32,"เริ่มโหมด",14,"17100D","bold","center",0,"kaiRunLabel"},
+	{"hit",708,528,226,32,10,"kaiRun","เริ่มโหมด"},
 	{"txt",234,14,404,43,"ตั้งค่า",23,"FAF9F7","bold","left",0,""},
 	{"box",15,389,178,48,12,"FF9952","",0,1,"FF7125",62},
 	{"box",32.67,406.875,16.66,1.75,0.875,"17100D","",0,1,"",0},
@@ -736,7 +744,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v010",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v011",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -1247,7 +1255,15 @@ local shapes = {
 	{"txt",32,459,188.96,61,"—",14,"C6C4C8","medium","left",0,"kaiLeft3"},
 	{"txt",218.96,459,181.04,61,"—",13,"FAF9F7","bold","right",0,"kaiRight3"},
 	{"txt",30,519,370,27,"",12,"99989F","medium","left",0,"kaiFooter"},
-	{"txt",17,551,396,34,"อ่านอย่างเดียว • ไม่สุ่ม ไม่ขาย และไม่ใช้ของ",14,"FF9952","bold","center",0,""},
+	{"box",17,554,128,32,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",22,554,118,32,"Cosmic Cat",14,"FAF9F7","bold","center",0,"kaiCatLabel"},
+	{"hit",17,554,128,32,10,"kaiCat","Cosmic Cat"},
+	{"box",151,554,128,32,10,"29292E","3C3C42",0,1,"",75},
+	{"txt",156,554,118,32,"Summer Hunt",14,"FAF9F7","bold","center",0,"kaiHuntLabel"},
+	{"hit",151,554,128,32,10,"kaiHunt","Summer Hunt"},
+	{"box",285,554,128,32,10,"FF9952","",0,1,"FF782D",75},
+	{"txt",290,554,118,32,"เริ่มโหมด",14,"17100D","bold","center",0,"kaiRunLabel"},
+	{"hit",285,554,128,32,10,"kaiRun","เริ่มโหมด"},
 	{"box",287,612,66,59,13,"39251D","",0,1,"",0},
 	{"box",305,605,30,3,1.5,"FF782D","",0,1,"",0},
 	{"box",311.2733,625.5833,17.4533,1.8333,0.9167,"FF782D","",0,1,"",0},
@@ -1416,21 +1432,21 @@ local wide = {
 	home = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,14,243,244,245,14,246},
 	play = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,247,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,253,254,255,256,257,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476},
 	perf = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,477,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,478,479,480,481,482,483,484,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511},
-	kai = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,512,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,513,514,515,516,517,518,519,520,521,522,523,524,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,525,526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548,549,550,551,552,553,554,555,556,557,558,559},
-	settings = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,560,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,561,562,563,564,565,566,567,568,85,86,87,88,89,90,91,92,93,94,95,96,569,570,571,572,573,574,575,576,577,578,579,580,581,582,583,584,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,240,600,601,14,243,602,603,14,604,605,606,607,608,609,610,611,612,613,614,615,616,617,618,10,619,620,14,15,621,622,14,623,624,625,626,627,628,629,630,631,632,633,634,635,636,637,638,639,640,641,642,643,644,14,645,646,647,14,648,649,650,651,652,653,654,655,656,657},
-	keys = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,658,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,659,660,661,662,663,664,665,666,667,668,669,96,670,671,672,673,674,675,676,677,678,679,680,14,681,682,683,684,685,686,687,688,689,690,691,14,692,693,694,695,696,697,698,699,700,701,702,14,703,704,705,706,707,708,709,710,711,712},
-	mini = {713,714,715,716,717,718,719},
-	dialog = {720,721,722,723,724,725,726,727,728,729,730,731,732,733,734},
+	kai = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,512,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,513,514,515,516,517,518,519,520,521,522,523,524,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,525,526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,545,546,547,548,549,550,551,552,553,554,555,556,557,558,559,560,561,562,563,564,565,566,567},
+	settings = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,568,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,569,570,571,572,573,574,575,576,85,86,87,88,89,90,91,92,93,94,95,96,577,578,579,580,581,582,583,584,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,600,601,602,603,604,605,606,607,240,608,609,14,243,610,611,14,612,613,614,615,616,617,618,619,620,621,622,623,624,625,626,10,627,628,14,15,629,630,14,631,632,633,634,635,636,637,638,639,640,641,642,643,644,645,646,647,648,649,650,651,652,14,653,654,655,14,656,657,658,659,660,661,662,663,664,665},
+	keys = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,14,666,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,248,249,250,251,252,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,667,668,669,670,671,672,673,674,675,676,677,96,678,679,680,681,682,683,684,685,686,687,688,14,689,690,691,692,693,694,695,696,697,698,699,14,700,701,702,703,704,705,706,707,708,709,710,14,711,712,713,714,715,716,717,718,719,720},
+	mini = {721,722,723,724,725,726,727},
+	dialog = {728,729,730,731,732,733,734,735,736,737,738,739,740,741,742},
 }
 local tall = {
-	home = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,746,747,748,749,750,751,752,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,805,806,807,808,809,810,811,812,813,814,815,816,817,818,819,820,821,822,823,824,825,826,827,828,829,830,831,832,833,834,835,836,837,838,839,840,841,842,843,844,845,846,847,848,849,850,851,852,853,854,855,856,857,858,859,860,861,862,863,864,865,866,867,868,869,870,871,872,873,874,875,876,877,878,879,880,881,882,883,884,885,886,887,888,889,890,891,892,893,894,895,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,924,925,926,927,928,929,930,931,240,932,933,14,243,934,935,14,936},
-	play = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,937,938,939,940,941,753,942,943,944,945,946,947,758,759,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,948,949,950,951,952,953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021,1022,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1036,1037,1038,1039,1040,1041,1042,1043,1044,1045,1046,1047,1048,1049,1050,1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064,1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1075,1076,1077,1078,1079,1080,1081,1082,1083,1084,1085,1086,1087,1088,1089,1090,1091,1092,1093,1094,1095,1096,1097,1098,1099,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1110,1111,1112,1113,1114,1115,1116,1117,1118,1119,1120,1121,1122,1123,1124,1125,1126,1127,1128,1129,1130,1131,1132,1133,1134,1135,1136,1137,1138,1139,1140,1141,1142,1143,1144,1145,1146,1147,1148,1149,1150,1151,1152,1153,1154,1155,1156,1157,1158,1159,1160,1161,1162,1163,1164,1165,1166},
-	perf = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,937,938,939,940,941,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769,770,1167,1168,1169,1170,1171,1172,1173,1174,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,1175,1176,1177,1178,1179,1180,1181,1182,1183,1184,1185,1186,1187,1188,1189,1190,1191,1192,1193,1194,1195,1196,1197,1198,1199,1200,1201},
-	kai = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,937,938,939,940,941,753,754,755,756,757,758,1202,1203,1204,1205,1206,1207,1208,1209,1210,1211,1212,1213,1214,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,1215,1216,1217,1218,1219,1220,1221,1222,1223,1224,1225,1226,1227,1228,1229,1230,1231,1232,1233,1234,1235,1236,1237,1238,1239,1240,1241,1242,1243,1244,1245,1246,1247,1248,1249},
-	settings = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,937,938,939,940,941,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,1250,1251,1252,1253,1254,1255,1256,1257,1258,785,786,787,788,789,790,791,792,793,794,795,796,1259,1260,1261,1262,1263,1264,1265,1266,1267,1268,1269,1270,1271,1272,1273,1274,1275,1276,1277,1278,1279,1280,1281,1282,1283,1284,1285,1286,1287,1288,1289,240,1290,1291,14,243,1292,1293,14,1294,1295,1296,1297,1298,1299,1300,1301,1302,1303,1304,1305,1306,1307,1308,10,1309,1310,14,15,1311,1312,14,1313,1314,1315,1316,1317,1318,1319,1320,1321,1322,1323,1324,1325,1326,1327,1328,1329,1330,1331,642,1332,1333,14,645,1334,1335,14,1336,1337,1338,1339,1340,1341,1342,1343,1344,1345},
-	keys = {735,736,33,34,35,36,37,38,39,737,738,739,740,741,742,743,744,745,937,938,939,940,941,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,1346,1347,1348,1349,1350,1351,1352,1353,1354,1355,1356,1357,796,1358,1359,1360,1361,1362,1363,676,1364,1365,1366,1367,14,1368,1369,1370,1371,1372,1373,687,1374,1375,1376,1377,14,1378,1379,1380,1381,1382,1383,698,1384,1385,1386,1387,14,1388,1389,1390,1391,1392,1393,1394,1395,1396,1397},
-	mini = {713,714,715,716,717,718,719},
-	dialog = {1398,1399,1400,1401,1402,1403,1404,1405,1406,1407,1408,1409,1410,1411,1412},
+	home = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,754,755,756,757,758,759,760,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,805,806,807,808,809,810,811,812,813,814,815,816,817,818,819,820,821,822,823,824,825,826,827,828,829,830,831,832,833,834,835,836,837,838,839,840,841,842,843,844,845,846,847,848,849,850,851,852,853,854,855,856,857,858,859,860,861,862,863,864,865,866,867,868,869,870,871,872,873,874,875,876,877,878,879,880,881,882,883,884,885,886,887,888,889,890,891,892,893,894,895,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,924,925,926,927,928,929,930,931,932,933,934,935,936,937,938,939,240,940,941,14,243,942,943,14,944},
+	play = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,945,946,947,948,949,761,950,951,952,953,954,955,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,956,957,958,959,960,961,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021,1022,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1036,1037,1038,1039,1040,1041,1042,1043,1044,1045,1046,1047,1048,1049,1050,1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064,1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1075,1076,1077,1078,1079,1080,1081,1082,1083,1084,1085,1086,1087,1088,1089,1090,1091,1092,1093,1094,1095,1096,1097,1098,1099,1100,1101,1102,1103,1104,1105,1106,1107,1108,1109,1110,1111,1112,1113,1114,1115,1116,1117,1118,1119,1120,1121,1122,1123,1124,1125,1126,1127,1128,1129,1130,1131,1132,1133,1134,1135,1136,1137,1138,1139,1140,1141,1142,1143,1144,1145,1146,1147,1148,1149,1150,1151,1152,1153,1154,1155,1156,1157,1158,1159,1160,1161,1162,1163,1164,1165,1166,1167,1168,1169,1170,1171,1172,1173,1174},
+	perf = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,945,946,947,948,949,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,1175,1176,1177,1178,1179,1180,1181,1182,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,1183,1184,1185,1186,1187,1188,1189,1190,1191,1192,1193,1194,1195,1196,1197,1198,1199,1200,1201,1202,1203,1204,1205,1206,1207,1208,1209},
+	kai = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,945,946,947,948,949,761,762,763,764,765,766,1210,1211,1212,1213,1214,1215,1216,1217,1218,1219,1220,1221,1222,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,801,802,803,804,1223,1224,1225,1226,1227,1228,1229,1230,1231,1232,1233,1234,1235,1236,1237,1238,1239,1240,1241,1242,1243,1244,1245,1246,1247,1248,1249,1250,1251,1252,1253,1254,1255,1256,1257,1258,1259,1260,1261,1262,1263,1264,1265},
+	settings = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,945,946,947,948,949,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,1266,1267,1268,1269,1270,1271,1272,1273,1274,793,794,795,796,797,798,799,800,801,802,803,804,1275,1276,1277,1278,1279,1280,1281,1282,1283,1284,1285,1286,1287,1288,1289,1290,1291,1292,1293,1294,1295,1296,1297,1298,1299,1300,1301,1302,1303,1304,1305,240,1306,1307,14,243,1308,1309,14,1310,1311,1312,1313,1314,1315,1316,1317,1318,1319,1320,1321,1322,1323,1324,10,1325,1326,14,15,1327,1328,14,1329,1330,1331,1332,1333,1334,1335,1336,1337,1338,1339,1340,1341,1342,1343,1344,1345,1346,1347,650,1348,1349,14,653,1350,1351,14,1352,1353,1354,1355,1356,1357,1358,1359,1360,1361},
+	keys = {743,744,33,34,35,36,37,38,39,745,746,747,748,749,750,751,752,753,945,946,947,948,949,761,762,763,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,1362,1363,1364,1365,1366,1367,1368,1369,1370,1371,1372,1373,804,1374,1375,1376,1377,1378,1379,684,1380,1381,1382,1383,14,1384,1385,1386,1387,1388,1389,695,1390,1391,1392,1393,14,1394,1395,1396,1397,1398,1399,706,1400,1401,1402,1403,14,1404,1405,1406,1407,1408,1409,1410,1411,1412,1413},
+	mini = {721,722,723,724,725,726,727},
+	dialog = {1414,1415,1416,1417,1418,1419,1420,1421,1422,1423,1424,1425,1426,1427,1428},
 }
 -- Runs locally in any place. No movement, clicks, server transfers or session restarts.
 local function watchIdle(player, playerGui, screen, run, input, link, enabled, listen)
@@ -2007,7 +2023,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v010"
+	snapshot.reader="v011"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -2602,7 +2618,6 @@ local function dashboardLink(player, playerGui, screen)
 	return link
 end
 
--- JOKER HUB. Session-only farm settings. Never serialize or display notification URLs.
 local Farm = {}
 do
 	local ranks={"C-","C","C+","B-","B","B+","A-","A","A+","S-","S","S+","SS","SSS"}
@@ -2641,7 +2656,8 @@ do
 			return math.clamp(math.floor(v),lo,hi)
 		end
 		local enabled=yes(map.farmstatmode) or (map.farmstatmode==nil and norm(map.mode)=="farmstat")
-		local cfg={on=enabled,source=type(source)=="table" and from or "–",
+		local cfg={on=enabled,autoStart=type(source)=="table" and rawget(source,"Auto Farm Stat")==true,
+			perfect=map.useperfectstatcube==true,source=type(source)=="table" and from or "–",
 			units={},want={},rollAt=number("rollatcubes",20,1,1000000000),farmTo=number("farmpearlsto",30000,150,1000000000),
 			pct=number("placeatpath",95,1,100),rank=ranks[grade(map.stopatrank) or 11],
 			daily=yes(map.dailychallenge),claim=map.claimrewards==nil or yes(map.claimrewards),
@@ -2669,6 +2685,12 @@ do
 			for _,name in ipairs(names) do table.insert(cfg.units,name) cfg.want[norm(name)]=true end
 		end
 		if #cfg.units==0 then cfg.issue="ตรวจรายชื่อ Units" end
+		if type(map.units)~="table" and map.units~=nil then cfg.issue="ตรวจรายชื่อ Units" end
+		if map.rollatcubes~=nil then
+			local threshold=tonumber(map.rollatcubes)
+			if not threshold or threshold<1 or threshold~=math.floor(threshold) or threshold>1000000000 then cfg.issue="ตรวจจำนวน Cube" end
+		end
+		if cfg.autoStart and (not map.units or type(map.units)~="table" or #map.units==0) then cfg.issue="ระบุ Units ก่อนเริ่ม" end
 		if cfg.issue then cfg.on=false end
 		return cfg
 	end
@@ -2692,13 +2714,12 @@ do
 	end
 end
 
--- Only aggregated counts are returned. Do not send these details to the companion.
-function Farm.counts(cfg,roster,defs,readGrades)
+function Farm.counts(cfg,roster,defs,readGrades,visit)
 	local rows={}
 	for _,name in ipairs(cfg.units) do rows[Farm.norm(name)]={total=0,hit=0,unknown=0} end
 	if type(roster)~="table" or type(defs)~="table" then return end
 	local targets={}
-	for _,x in pairs(roster) do
+	for unitKey,x in pairs(roster) do
 		if type(x)~="table" or type(x.unit_id)~="string" then continue end
 		local key=x.unit_id
 		local r=targets[key]
@@ -2710,14 +2731,16 @@ function Farm.counts(cfg,roster,defs,readGrades)
 		end
 		if not r then continue end
 		r.total+=1
-		local state,best=Farm.grades(cfg,readGrades(x))
+		local grades=readGrades(x)
+		local state,best=Farm.grades(cfg,grades)
+		if visit then visit(tostring(unitKey),x,grades,state) end
 		if state=="done" then r.hit+=1 elseif state=="unknown" then r.unknown+=1 end
 		if best and (not r.best or Farm.grade(best)>Farm.grade(r.best)) then r.best=best end
 	end
 	return rows
 end
 
-function Farm.observe(player,cfg)
+function Farm.observe(player,cfg,includeUnits)
 	local function read()
 		if not cfg.on or game.GameId~=3183403065 or game:GetService("Players").LocalPlayer~=player then return end
 		local data,core,defs
@@ -2751,6 +2774,35 @@ function Farm.observe(player,cfg)
 		end
 		local roster=data.collection and data.collection.collection_profile_data
 		if roster and roster.loaded~=false and roster.Loaded~=false and type(roster.owned_units)=="table" and next(roster.owned_units) then
+			local visit
+			if includeUnits and type(defs)=="table" and type(roster.equipped_units)=="table" then
+				local equipped={}
+				result.slots={}
+				result.targets={}
+				for slot=1,6 do
+					local uid=roster.equipped_units[slot] or roster.equipped_units[tostring(slot)]
+					if uid and roster.owned_units[uid] then
+						equipped[tostring(uid)]=slot
+						result.slots[slot]={id=tostring(uid)}
+					end
+				end
+				visit=function(id,unit,grades,state)
+					local key=unit.unit_id
+					local base=key:gsub("_evolved$","")
+					local definition=defs[base] or {}
+					local info=defs[key] or definition
+					local form=definition.evolve and (unit.shiny and definition.evolve.shiny or definition.evolve.normal)
+					local stats=unit.trait_stats
+					local signature
+					if type(stats)=="table" and tonumber(stats.potency_stat) and tonumber(stats.speed_stat) and tonumber(stats.range_stat) then
+						signature=table.concat({stats.potency_stat,stats.speed_stat,stats.range_stat},"/")
+					end
+					local record={id=id,signature=signature,base=base,name=info.name,slot=equipped[id],state=state,grades=grades,
+						evolved=base~=key,kills=tonumber(unit.total_takedowns) or 0,goal=tonumber(form and form._takedown_requirement) or 7500}
+					result.targets[id]=record
+					if record.slot then result.slots[record.slot]=record end
+				end
+			end
 			result.rows=Farm.counts(cfg,roster.owned_units,defs,function(x)
 				if not core or type(x.trait_stats)~="table" then return end
 				local grades={}
@@ -2759,7 +2811,7 @@ function Farm.observe(player,cfg)
 					if ok then grades[i]=g end
 				end
 				return grades
-			end)
+			end,visit)
 		end
 		return result
 	end
@@ -2771,12 +2823,23 @@ function Farm.view(player,screen)
 	local due,revision,busy,latest,last=0,0,false,{},nil
 	local function reset(cfg)
 		state.cfg=cfg
+		state.message=nil
 		state.page=0
 		revision+=1
 		busy=false due=0 latest={} last=nil
 	end
 	function state.action(name)
+		if name=="kaiRead" or name=="reset" or name=="restore" then state.driver.stop() end
 		if name=="kaiRead" then reset(Farm.config()) return true end
+		if name=="kaiRun" or name=="kaiHunt" or name=="kaiCat" then
+			if not state.cfg.on or not state.cfg.autoStart then state.message="ดูยอด • ใส่ Auto Farm Stat = true" return true end
+			if name=="kaiRun" then
+				if state.driver.start() then return "hide" end
+			else
+				state.driver.warp(name=="kaiCat" and "Cosmic Cat" or "Summer Hunt")
+			end
+			return true
+		end
 		if name=="kaiNext" then
 			state.page=(state.page+1)%(math.ceil(#state.cfg.units/3)+1)
 			return true
@@ -2812,13 +2875,23 @@ function Farm.view(player,screen)
 		out.kaiSource=cfg.issue or label
 		out.kaiInfo=cfg.issue and "แก้คอนฟิกแล้วกดอ่านใหม่" or not cfg.on and "ใส่ Config ก่อนโหลด HUB" or
 			(last and ("ข้อมูลล่าสุด "..tostring(math.max(0,math.floor(os.clock()-last))).." วิ") or "รอข้อมูลผู้เล่น")
+		local active=cfg.on and cfg.autoStart
+		local canWarp=active and state.driver.available()
+		if active then
+			out.kaiSource="Auto Farm Stat • "..cfg.source
+			out.kaiInfo=cfg.perfect and "ใช้ Cube ทั้งสองชนิด" or "ใช้เฉพาะ Stat Cube"
+		end
+		out.kaiCatLabel=canWarp and "วาร์ป Cosmic Cat" or "Cosmic Cat"
+		out.kaiHuntLabel=canWarp and "วาร์ป Summer" or "Summer Hunt"
+		out.kaiRunLabel=active and "เริ่มอัตโนมัติ" or "ดูยอดเท่านั้น"
+		if state.message then out.kaiInfo=state.message end
 		out.kaiPearls=num(s.pearls).." / "..num(cfg.farmTo)
 		out.kaiAll=num(s.all).." / "..num(cfg.rollAt)
 		out.kaiOne=num(s.one).." / "..num(cfg.rollAt)
 		out.kaiGoal=cfg.rank.." ขึ้นไป 1 ค่า"
 		out.kaiPath="วาง "..cfg.pct.."%"
 		out.kaiReadiness=not cfg.on and "แสดงค่าอ้างอิง" or
-			((s.all or 0)>=cfg.rollAt or (s.one or 0)>=cfg.rollAt) and "ถึงเกณฑ์ Cube" or
+			((s.all or 0)>=cfg.rollAt or (not active or cfg.perfect) and (s.one or 0)>=cfg.rollAt) and "ถึงเกณฑ์ Cube" or
 			(s.all and s.one and "ยังไม่ถึงเกณฑ์ Cube" or "รอยอด Cube")
 		local extra=state.page==math.ceil(#cfg.units/3)
 		out.kaiHeader=extra and "ตัวเลือกในคอนฟิก" or "ยูนิตที่ถึงเกรดเป้าหมาย"
@@ -2843,9 +2916,706 @@ function Farm.view(player,screen)
 			out.kaiRight3="ลบ Tier • "..(#tiers>0 and table.concat(tiers,", ") or "ปิด")
 		end
 		out.kaiFooter=extra and ("Discord • "..(cfg.badUrl and "ตรวจ URL" or cfg.url and "ตั้งแล้ว" or "ว่าง")..
-			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง").."   /   ไม่ส่ง") or "นับแยกแต่ละตัว • รวมร่างพัฒนา"
+			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง").."   /   ไม่ส่ง") or (active and (canWarp and "วาร์ป JOKER พร้อมใช้" or "ไม่มีวาร์ป JOKER • รอที่จุดหมาย") or "ดูยอดเท่านั้น • ไม่ใช้ของ")
 	end
 	return state
+end
+
+function Farm.teamPlan(snapshot)
+	local kills = {}
+	local eligible = 0
+	for slot = 1, 3 do
+		local unit = snapshot.slots[slot]
+		if unit and unit.base and unit.state=="below" and not unit.evolved and unit.kills < unit.goal then
+			kills[unit.base] = (kills[unit.base] or 0) + 1
+			eligible += 1
+		end
+	end
+
+	local counts = {0,0,0,0,0,0}
+	local placed = 0
+	for slot = 1, 6 do
+		local unit = snapshot.slots[slot]
+		if unit and eligible > 0 and slot <= 3 and unit.base and unit.state=="below" and not unit.evolved and unit.kills < unit.goal then
+			counts[slot] = kills[unit.base] > 1 and 1 or 6
+		elseif unit and eligible == 0 and slot >= 4 then
+			counts[slot] = 6
+		end
+		placed += counts[slot]
+	end
+	if placed == 0 then
+		for slot = 1, 6 do
+			if snapshot.slots[slot] then counts[slot] = 6 end
+		end
+	end
+	return counts, eligible > 0
+end
+
+function Farm.choose(settings, snapshot, batch)
+	if not settings.on or settings.issue then return "off" end
+	if not snapshot or not snapshot.targets or not snapshot.slots or type(snapshot.pearls) ~= "number"
+		or type(snapshot.all) ~= "number" or type(snapshot.one) ~= "number" then
+		return "waiting"
+	end
+
+	local chosen, unknown, total, passed = nil, false, 0, 0
+	for id, unit in pairs(snapshot.targets) do
+		total += 1
+		if unit.state == "done" or batch.kept[id] then
+			passed += 1
+			batch.kept[id] = true
+		elseif unit.evolved or unit.slot and unit.slot <= 3 then
+			if unit.state ~= "below" or not unit.name then
+				unknown = true
+			elseif id == batch.current or not chosen or chosen.id ~= batch.current and
+				(unit.evolved and not chosen.evolved or unit.evolved == chosen.evolved and
+				(unit.kills > chosen.kills or unit.kills == chosen.kills and id < chosen.id)) then
+				chosen = unit
+			end
+		end
+	end
+	if total == 0 then return "empty" end
+	if total == passed then return "done" end
+	if not chosen and unknown then return "waiting" end
+	local additional = settings.perfect and snapshot.one or 0
+	if snapshot.all >= settings.rollAt or additional >= settings.rollAt then batch.open = true end
+	if batch.open and chosen and snapshot.all + additional > 0 then
+		batch.current = chosen.id
+		if snapshot.all > 0 then return "all", chosen end
+		local worst = 1
+		for index = 2, 3 do
+			if Farm.grade(chosen.grades[index]) < Farm.grade(chosen.grades[worst]) then worst = index end
+		end
+		return "one", chosen, worst
+	end
+	batch.open, batch.current = false, nil
+	if not chosen then return "team" end
+	local _, farmingKills = Farm.teamPlan(snapshot)
+	if snapshot.pearls >= settings.farmTo and not farmingKills then return "goal" end
+	return "farm"
+end
+
+function Farm.sameGrades(settings, unit, visible)
+	if not unit or not visible or unit.id ~= visible.id or unit.name ~= visible.name then return false end
+	if Farm.grades(settings,unit.grades) ~= "below" or Farm.grades(settings,visible.grades) ~= "below" then return false end
+	for index = 1, 3 do
+		if Farm.grade(unit.grades[index]) ~= Farm.grade(visible.grades[index]) then return false end
+	end
+	return true
+end
+
+function Farm.checkReceipt(previous, snapshot)
+	if not snapshot or not snapshot.targets or not snapshot.targets[previous.id] then return "wait" end
+	local unit = snapshot.targets[previous.id]
+	local balance = snapshot[previous.kind]
+	if type(balance) ~= "number" then return "wait" end
+	if balance > previous.balance or balance < previous.balance - 1 then return "uncertain" end
+	if snapshot[previous.other] ~= previous.unused then return "uncertain" end
+	if balance == previous.balance or unit.state == "unknown" or not unit.signature or unit.signature == previous.before then return "wait" end
+	if unit.state == "done" then return "keep" end
+	if unit.state == "below" then return "next" end
+	return "wait"
+end
+
+-- The selection list has per-card IDs. The final result card may only show a name and three grades.
+function Farm.identify(snapshot, card, pickedId)
+	if not card or not snapshot or not snapshot.targets or not pickedId then return end
+	local match
+	for id, unit in pairs(snapshot.targets) do
+		if (not card.id or card.id == id) and unit.name == card.name and unit.grades then
+			local equal = true
+			for i = 1, 3 do
+				local grade = Farm.grade(card.grades[i])
+				if not grade or grade ~= Farm.grade(unit.grades[i]) then equal = false break end
+			end
+			if equal then
+				if match then return end
+				match = id
+			end
+		end
+	end
+	if match == pickedId then return {id=match, name=card.name, grades=card.grades} end
+end
+
+function Farm.bill(settings, snapshot, unit, pickedId, panel, kind, stat)
+	if not settings.on or not settings.autoStart or settings.issue or not panel or not unit or not unit.signature then return end
+	if kind ~= "all" and (kind ~= "one" or not settings.perfect or snapshot.all ~= 0 or not stat or stat < 1 or stat > 3) then return end
+	if not Farm.sameGrades(settings,unit,Farm.identify(snapshot,panel,pickedId)) then return end
+	if not panel.button or panel.balance ~= snapshot[kind] or panel.balance < 1 or panel.cost ~= 1 then return end
+	if panel.item ~= (kind=="all" and "Stat Cube" or "Perfect Stat Cube") then return end
+	if panel.action ~= (kind=="all" and "Reroll All" or "Reroll") then return end
+	local other = kind=="all" and "one" or "all"
+	return {id=unit.id,kind=kind,balance=panel.balance,other=other,unused=snapshot[other],before=unit.signature}
+end
+
+-- The companion can be installed by the lobby owner. No walking or in-game teleports.
+function Farm.warpPort(player, root)
+	local port = root:FindFirstChild("JokerHubTravel")
+	if port and port:IsA("BindableEvent") and port:GetAttribute("Protocol")==1 and player:GetAttribute("AllowJokerTravel")==true then
+		return port
+	end
+end
+
+function Farm.warp(player, root, route, name, now)
+	if name~="Cosmic Cat" and name~="Summer Hunt" then return false end
+	local port = Farm.warpPort(player,root)
+	if not port then return false end
+	if route.destination ~= name and now >= (route.cooldown or 0) then
+		route.destination,route.cooldown = name, now+4
+		port:Fire(name)
+		return true
+	end
+	return route.destination == name and now < route.cooldown
+end
+
+function Farm.controls(player,root,gui,input,valid)
+	local obj={}
+	local device
+	local function path(node,s)
+		for k in s:gmatch("[^%.]+") do
+			node=node and node:FindFirstChild(k)
+			if not node then return end
+		end
+		return node
+	end
+	local function shown(n)
+		while n and n~=root do
+			if n:IsA("ScreenGui") and not n.Enabled or n:IsA("GuiObject") and not n.Visible or n:IsA("Configuration") then return false end
+			n=n.Parent
+		end
+		return n==root
+	end
+	local function ui(s)
+		local n=path(root,s)
+		if shown(n) then return n end
+	end
+	local function text(n)
+		if not n or not shown(n) or not (n:IsA("TextButton") or n:IsA("TextLabel")) then return "" end
+		return (n.Text:gsub("<.->",""):gsub("^%s+",""):gsub("%s+$",""))
+	end
+	local function btn(n)
+		while n and n~=root do
+			if n:IsA("GuiButton") then return n end
+			n=n.Parent
+		end
+	end
+	local function match(group,label,pattern)
+		if not group or not shown(group) then return end
+		local hit
+		for _,n in ipairs(group:GetDescendants()) do
+			if n:IsA("TextLabel") or n:IsA("TextButton") then
+				local v=text(n):lower()
+				if v~="" and (v==label or pattern and v:match(pattern)) then
+					local b=btn(n)
+					if b then
+						if hit and b~=hit then return end
+						hit=b
+					end
+				end
+			end
+		end
+		return hit
+	end
+	local function control()
+		if not device then device=input:CreateVirtualInput() end
+		return device
+	end
+	local function inside(n,p)
+		local size=workspace.CurrentCamera.ViewportSize
+		local inset=game:GetService("GuiService"):GetGuiInset()
+		if p.X<=3 or p.Y<=2 or p.X>=size.X-3 or p.Y>=size.Y-inset.Y-2 then return false end
+		for _,v in ipairs(root:GetGuiObjectsAtPosition(p.X,p.Y)) do
+			if v==n then return true end
+			if v:IsDescendantOf(n) then
+				if v:IsA("GuiButton") and v.Active then return false end
+				continue
+			end
+			if v:IsA("GuiButton") and v.Active or v:IsA("GuiObject") and v.Active and not n:IsDescendantOf(v) then return false end
+		end
+		return false
+	end
+	local function click(n,guard)
+		if type(n)=="string" then n=ui(n) end
+		if not n or not n:IsA("GuiButton") or not n.Active or not n.Interactable or n.AbsoluteSize.X<2 or n.AbsoluteSize.Y<2 or not shown(n) or not valid() then return false end
+		local p=n.AbsolutePosition+n.AbsoluteSize*.5
+		local sc=n:FindFirstAncestorWhichIsA("ScrollingFrame")
+		if sc and (p.Y<=sc.AbsolutePosition.Y or p.Y>=sc.AbsolutePosition.Y+sc.AbsoluteSize.Y) then
+			sc.CanvasPosition=Vector2.new(sc.CanvasPosition.X,math.clamp(sc.CanvasPosition.Y+p.Y-sc.AbsolutePosition.Y-sc.AbsoluteSize.Y*.5,0,math.max(0,sc.AbsoluteCanvasSize.Y-sc.AbsoluteSize.Y)))
+			task.wait(.28)
+			p=n.AbsolutePosition+n.AbsoluteSize*.5
+		end
+		if not inside(n,p) then
+			for _,delta in ipairs({Vector2.new(0,.29),Vector2.new(0,-.29),Vector2.new(.29,0),Vector2.new(-.29,0)}) do
+				local q=p+delta*n.AbsoluteSize
+				if inside(n,q) then p=q break end
+			end
+		end
+		if not valid() or not shown(n) or not inside(n,p) then return false end
+		local d=control()
+		local inset=game:GetService("GuiService"):GetGuiInset()
+		local point=p+(d.ScreenInsets==Enum.ScreenInsets.None and inset or Vector2.zero)
+		d:SendMousePosition(point)
+		task.wait(.15)
+		if not valid() or not shown(n) or not n.Active or not n.Interactable or not inside(n,p) or (input:GetMouseLocation()-inset-p).Magnitude>6 then return false end
+		if guard and not guard() then return false end
+		if not valid() or not inside(n,p) or not shown(n) or not n.Active or not n.Interactable then return false end
+		d:SendMouseButton(point,Enum.UserInputType.MouseButton1,true,0)
+		task.wait(.09)
+		d:SendMouseButton(point,Enum.UserInputType.MouseButton1,false,0)
+		task.wait(.35)
+		return true
+	end
+	local function uid(n)
+		if not n then return end
+		local value=n:FindFirstChild("_uuid") or n:FindFirstChild("uuid")
+		if value and value:IsA("StringValue") then return value.Value end
+		return n:GetAttribute("uuid") or n:GetAttribute("UUID")
+	end
+	obj.uid=uid
+	function obj.key(name)
+		if not valid() or name~="K" then return false end
+		local dev=control()
+		dev:SendKey(true,Enum.KeyCode[name],false)
+		task.wait(.09)
+		dev:SendKey(false,Enum.KeyCode[name],false)
+		task.wait(.42)
+		return true
+	end
+	local function card(list,id)
+		if not list then return end
+		local target=list:FindFirstChild(id)
+		if target and target:IsA("GuiButton") and shown(target) then return target end
+		for _,v in ipairs(list:GetChildren()) do
+			if v:IsA("GuiButton") and shown(v) and uid(v)==id then return v end
+		end
+	end
+	function obj.near(point,range)
+		local character=player.Character
+		local rootPart=character and character:FindFirstChild("HumanoidRootPart")
+		return point and rootPart and (point.Position-rootPart.Position).Magnitude<=range
+	end
+	function obj.talk(who)
+		local n=path(workspace,"_npcs."..who..".HumanoidRootPart")
+		local prompt=n and n:FindFirstChildOfClass("ProximityPrompt")
+		if not prompt or not prompt.Enabled or prompt.ActionText~="Talk" or prompt.ObjectText~="Cosmic Cat" then return false end
+		if not obj.near(n,prompt.MaxActivationDistance-.4) then return false end
+		if not valid() then return false end
+		local d=control()
+		local key=prompt.KeyboardKeyCode
+		if key~=Enum.KeyCode.E then return false end
+		d:SendKey(true,key,false)
+		task.wait(math.max(.12,prompt.HoldDuration+.05))
+		d:SendKey(false,key,false)
+		return true
+	end
+	function obj.portal()
+		local f=path(workspace,"_EVENT_CHALLENGES.Lobbies")
+		if not f then return end
+		for _,v in ipairs(f:GetChildren()) do
+			local label=v:FindFirstChild("LevelName",true)
+			if label and label:IsA("TextLabel") and label.Text=="Summer Hunt" and v:FindFirstChild("Out") and v:FindFirstChild("Door") then return v end
+		end
+	end
+	obj.ui,obj.click,obj.text,obj.path,obj.match,obj.card,obj.shown=ui,click,text,path,match,card,shown
+	return obj
+end
+
+function Farm.statPanel(c, kind, stat)
+	local base = "StatReroll.grid."
+	local card = c.ui(base.."ReceiveUnit.CollectionUnitFrame")
+	if not card then return end
+	local panel = {id=c.uid(card), name=c.text(c.path(card,"name")), grades={}}
+	local stats = {"Attack","Cooldown","Range"}
+	for i, key in ipairs(stats) do
+		panel.grades[i] = c.text(c.ui(base.."UnitStats."..key..".Rank.TextLabel"))
+	end
+	local item = kind=="all" and "UseItemFrame.reroll_stat_all" or "RerollSpecificStatItem.reroll_stat_specific"
+	panel.item = c.text(c.ui(base..item..".name"))
+	local ratio = c.text(c.ui(base..item..".Amount_Enough")):gsub(",","")
+	local n, cost = ratio:match("^(%d+)%s*/%s*(%d+)$")
+	panel.balance, panel.cost = tonumber(n),tonumber(cost)
+	if kind=="all" or stats[stat] then
+		panel.button = c.ui(base..(kind=="all" and "Reroll" or "UnitStats."..stats[stat]..".Reroll"))
+		panel.action = c.text(c.path(panel.button,"Main.text"))
+	end
+	return panel
+end
+
+function Farm.atCat(c)
+	local npc = c.path(workspace,"_npcs.beerus.HumanoidRootPart")
+	local prompt = npc and npc:FindFirstChildOfClass("ProximityPrompt")
+	return prompt and prompt.ActionText=="Talk" and prompt.ObjectText=="Cosmic Cat" and c.near(npc,prompt.MaxActivationDistance-.4)
+end
+
+-- Navigate the stat picker only. Nothing in this routine presses a consumable button.
+function Farm.pick(c, p, unit, now)
+	local grid = "StatReroll.grid."
+	local list = "collection.grid."
+	local details = list.."UnitOptions2.Main."
+	local function nextStep(phase, label)
+		p.phase,p.untilAt=phase,now+10
+		return "wait",label
+	end
+	local function blocked()
+		return "stop","ตรวจหน้าต่างที่บังปุ่ม"
+	end
+	if p.untilAt and now>p.untilAt then return "stop","หมดเวลารอเมนูยูนิต" end
+	if p.id and p.id~=unit.id and p.phase~="picked" then return "stop","เป้าหมายเปลี่ยนระหว่างเลือก" end
+	if c.ui("StatReroll.grid") then
+		local selected=c.ui(grid.."ReceiveUnit.CollectionUnitFrame")
+		if selected and p.phase=="picked" and p.id==unit.id then
+			p.untilAt=nil
+			return "ready"
+		end
+		if p.phase=="list" and selected then return "wait","รอช่องยูนิต" end
+		if p.phase=="picked" and p.id==unit.id and not selected then return "stop","ไม่มีการ์ดยืนยันยูนิต" end
+		if selected and not p.id then return "stop","เปิดหน้าสุ่มใหม่ก่อนเริ่ม" end
+		local blank=c.ui(grid.."ReceiveUnit.NewUnitBlankFrame")
+		if blank and c.text(c.path(blank,"UnitsQuestionMark"))~="Pick unit" then return blocked() end
+		if not (blank or selected) then return "wait","รอช่องยูนิต" end
+		if not c.click(blank or selected) then return blocked() end
+		p.id,p.scroll,p.pages=unit.id,false,0
+		return nextStep("list","เลือก "..unit.name)
+	end
+	if c.ui("collection.grid") then
+		local function picker() return c.ui(list.."Bottom.CancelSlot.Cancel") end
+		if not picker() then return "stop","ปิดหน้าจัดทีมก่อนเริ่ม" end
+		if p.phase=="options" then
+			local path=details.."Options.ScrollingFrame.Use"
+			local function exact()
+				return picker() and c.text(c.ui(details.."Desc.name"))==unit.name and
+					c.text(c.ui(path..".inner.Main.text"))=="Use" and p.id==unit.id and c.uid(p.card)==unit.id
+			end
+			if not c.ui(details.."Desc") then return "wait","รอปุ่มเลือก" end
+			if not exact() then return "stop","ข้อมูลการ์ดยูนิตเปลี่ยน" end
+			if not c.click(path,exact) then return blocked() end
+			p.card=nil
+			return nextStep("picked","ตรวจเกรด "..unit.name)
+		end
+		if p.phase=="picked" then return "wait","รอหน้าเกรด" end
+		if p.phase~="list" or c.ui("collection.grid.UnitOptions2.Main") then return "stop","ตรวจหน้าเลือกยูนิต" end
+		local frame=c.ui(list.."List.Outer.UnitFrames")
+		if not frame then return "wait","รอรายชื่อ" end
+		local card=c.card(frame,unit.id)
+		if card then
+			local function exact()
+				return picker() and c.uid(card)==unit.id and c.text(c.path(card,"name"))==unit.name
+			end
+			if not exact() or not c.click(card,exact) then return blocked() end
+			p.card=card
+			return nextStep("options","ตรวจชื่อ "..unit.name)
+		end
+		if not frame:IsA("ScrollingFrame") then return "stop","ไม่พบการ์ดเป้าหมาย" end
+		local limit=math.max(0,frame.AbsoluteCanvasSize.Y-frame.AbsoluteSize.Y)
+		local y=p.scroll and math.min(limit,frame.CanvasPosition.Y+frame.AbsoluteSize.Y*.76) or 0
+		if p.pages>80 or (p.scroll and frame.CanvasPosition.Y>=limit-1) then return "stop","ไม่พบยูนิต • ตรวจตัวกรอง" end
+		p.scroll,p.pages,p.untilAt=true,p.pages+1,now+10
+		frame.CanvasPosition=Vector2.new(frame.CanvasPosition.X,y)
+		return "wait","ค้นหา "..unit.name
+	end
+	if c.ui("Dialogue.Frame") then
+		local function cat() return c.text(c.ui("Dialogue.Frame.Inner.TextBG.Name_"))=="Cosmic Cat" end
+		if not cat() then return "stop","ปิดบทสนทนาอื่นก่อน" end
+		local option=c.match(c.ui("Dialogue.Frame"),"[reroll potential]")
+		p.dialogs=(p.dialogs or 0)+1
+		if p.dialogs>7 then return "stop","ตรวจบทสนทนา Cosmic Cat" end
+		if option then
+			if not c.click(option,function() return cat() and c.text(option):lower()=="[reroll potential]" end) then return blocked() end
+		elseif not c.match(c.ui("Dialogue.Frame"),"[quit]") then
+			if not c.click("Dialogue.Frame.Inner.TextBG.ImageButton",cat) then return blocked() end
+		else return blocked() end
+		return nextStep("dialog","คุยกับ Cosmic Cat")
+	end
+	if p.phase then return "wait","รอหน้าสุ่ม" end
+	if not Farm.atCat(c) then return "travel","Cosmic Cat" end
+	if not c.talk("beerus") then return "wait","รอปุ่มคุยกับ Cosmic Cat" end
+	return nextStep("dialog","เปิดหน้า Stat Reroll")
+end
+
+-- One click may be outstanding. Both the debit and a fresh stat value must arrive.
+function Farm.settle(p, snapshot, now)
+	local prev=p.receipt
+	if not prev then return "idle" end
+	local status=Farm.checkReceipt(prev,snapshot)
+	if status=="uncertain" or now-prev.sent>12 then return "stop","ตรวจยอด Cube ก่อนเริ่มใหม่" end
+	if status=="wait" or now-prev.sent<1.6 then return "wait","รอยืนยันการสุ่ม" end
+	if status=="keep" then p.batch.kept[prev.id]=true end
+	p.receipt=nil
+	p.confirmed=(p.confirmed or 0)+1
+	return "wait",status=="keep" and "ได้เกรดแล้ว • ข้ามตัวนี้" or "ยืนยันผลแล้ว"
+end
+
+function Farm.roll(p,c,cfg,snapshot,kind,unit,stat,readAgain,now)
+	local panel=Farm.statPanel(c,kind,stat)
+	local picked=p.picker
+	if p.receipt or not p.batch.open or p.batch.current~=unit.id or p.batch.kept[unit.id] or picked.phase~="picked" then
+		return "stop","ตรวจสถานะการสุ่ม"
+	end
+	if not Farm.bill(cfg,snapshot,unit,picked.id,panel,kind,stat) then
+		return "stop","ตรวจชื่อซ้ำ เกรด และยอด Cube"
+	end
+	local function verify()
+		local fresh=readAgain()
+		if not fresh or not fresh.targets or fresh.all~=snapshot.all or fresh.one~=snapshot.one then return false end
+		local latest=fresh.targets[unit.id]
+		local current=Farm.statPanel(c,kind,stat)
+		if not current or current.button~=panel.button or not latest or latest.signature~=unit.signature or
+			latest.name~=unit.name or p.receipt or p.batch.kept[unit.id] then return false end
+		local bill=Farm.bill(cfg,fresh,latest,picked.id,current,kind,stat)
+		if not bill then return false end
+		bill.sent=now()
+		p.receipt=bill
+		return true
+	end
+	if not c.click(panel.button,verify) or not p.receipt then return "stop","ปุ่มหรือยอดเปลี่ยน • หยุดสุ่ม" end
+	return "wait","รอยืนยัน "..panel.item
+end
+
+function Farm.inSummer(c)
+	for _,sub in ipairs({"Map","Level"}) do
+		local title=c.text(c.ui("Waves.HealthBar.LevelTitle."..sub)):lower()
+		if title:find("summer hunt",1,true) or title=="summer2_event" then return true end
+	end
+	return false
+end
+function Farm.queueButton(c,door)
+	if not door or not c.near(door,16) then return end
+	local popups=c.ui("NotificationWindows.Popups")
+	if not popups then return end
+	local found
+	for _,prompt in ipairs(popups:GetDescendants()) do
+		if (prompt.Name=="MatchmakingPrompt" or prompt.Name=="MatchmakingPromptAuto") and c.shown(prompt) then
+			local button=c.path(prompt,"Main.Buttons.Matchmaking")
+			local heading=c.text(c.path(prompt,"Main.Title"))
+			if button and button:IsA("GuiButton") and button.AbsoluteSize.X>1 and button.AbsoluteSize.Y>1 and
+				(heading=="Join Matchmaking?" or heading=="Select Mode") and c.text(c.path(button,"Title"))=="Find Match" then
+				if found and found~=button then return end
+				found=button
+			end
+		end
+	end
+	return found
+end
+
+function Farm.resultButton(c,finish)
+	if not finish then
+		local area=c.ui("ResultsUI.Holder.Buttons.Next")
+		return area and c.match(area,"next")
+	end
+	local area=c.ui("ResultsUI.Finished.Next")
+	return area and c.match(area,"return to lobby")
+end
+
+function Farm.stage(c,p,play,settings,read,stop)
+	local finish=c.ui("ResultsUI.Finished")~=nil
+	if finish or c.ui("ResultsUI.Holder") then
+		if not p.managed then return "stop","จบด่านเดิมแล้ว" end
+		if not p.ended then
+			play.endFarm()
+			p.ended=true
+			return "wait","จบด่านแล้ว • รอผล"
+		end
+		if p.returned then return "wait","รอกลับล็อบบี้" end
+		if not finish and p.next then return "wait","รอสรุปผล" end
+		local button=Farm.resultButton(c,finish)
+		if not button then return "wait","รอหน้าสรุปผล" end
+		if not c.click(button,function() return Farm.resultButton(c,finish)==button end) then return "stop","ตรวจหน้าสรุปผล" end
+		if finish then p.returned=true else p.next=true end
+		return "wait",finish and "กลับล็อบบี้" or "รอสรุปผล"
+	end
+	if p.ended then return "wait","รอกลับล็อบบี้" end
+	if p.managed then
+		if not play.busy() then return "stop","Auto Play หยุดแล้ว" end
+		return "wait","Summer Hunt • เล่นอยู่",3
+	end
+	if not Farm.inSummer(c) then return "wait","รอยืนยันด่าน Summer Hunt",3 end
+	local snapshot=read()
+	if not snapshot or not snapshot.slots or not snapshot.targets or not next(snapshot.targets) then
+		return "wait","รอทีมในด่าน",3
+	end
+	local plan,kills=Farm.teamPlan(snapshot)
+	if not play.beginFarm(plan,settings.pct,stop) then return "wait","รอแผนที่และทีม",2 end
+	p.managed=true
+	return "wait",kills and "Summer Hunt • เก็บคิล" or "Summer Hunt • เก็บหอย",2
+end
+
+function Farm.lobby(c,p,cfg,read,now)
+	if p.joined then
+		if now()-p.joined>120 then return "stop","ตรวจสถานะคิว Summer Hunt" end
+		return "wait","รอคู่ Summer Hunt",3
+	end
+	local s=read()
+	local t=now()
+	if p.receipt then return Farm.settle(p,s,t) end
+	local kind,unit,stat=Farm.choose(cfg,s,p.batch)
+	if kind=="waiting" then return "wait","รอข้อมูลยอดและเกรด",3 end
+	if kind=="all" or kind=="one" then
+		local state,label=Farm.pick(c,p.picker,unit,t)
+		if state~="ready" then return state,label end
+		return Farm.roll(p,c,cfg,s,kind,unit,stat,read,now)
+	end
+	if kind=="done" then return "stop","ถึงเกรดทุกตัวแล้ว" end
+	if kind=="empty" then return "stop","ไม่พบยูนิตในรายการ" end
+	if kind=="goal" then return "stop","เก็บ Pearls ครบแล้ว" end
+	if kind=="team" then return "stop","ใส่ยูนิตเป้าหมายช่อง 1–3" end
+	if kind~="farm" then return "stop","ตรวจคอนฟิก" end
+	if p.picker.id then
+		if c.ui("StatReroll.grid") and p.picker.phase=="picked" then
+			if not c.key("K") then return "stop","ปิดหน้าสุ่มก่อนเข้าด่าน" end
+			p.picker.phase="closing"
+			return "wait","ปิดหน้าสุ่ม"
+		end
+		if p.picker.phase=="closing" and c.ui("collection.grid") and not c.ui("collection.grid.Bottom.CancelSlot.Cancel") then
+			if not c.key("K") then return "stop","ตรวจหน้าเลือกยูนิต" end
+		end
+		p.picker={}
+	end
+	if c.ui("StatReroll.grid") or c.ui("collection.grid") or c.ui("Dialogue.Frame") then
+		return "wait","รอปิดหน้าต่างเกม",2
+	end
+	local portal=c.portal()
+	local door=portal and portal:FindFirstChild("Door")
+	local button=Farm.queueButton(c,door)
+	if button then
+		if not c.click(button,function()
+			return portal==c.portal() and Farm.queueButton(c,door)==button
+		end) then return "stop","ตรวจปุ่ม Find Match" end
+		p.joined=now()
+		return "wait","เข้าคิว Summer Hunt",3
+	end
+	if door and c.near(door,16) then return "wait","รอปุ่ม Find Match",2 end
+	return "travel","Summer Hunt"
+end
+
+function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
+	local driver={running=false}
+	local flag,job,session
+	local function say(label)
+		if farm.message~=label then
+			farm.message=label
+			gui:SetAttribute("FarmStatus",label)
+			if flag then flag.Text="ไก่ตัน   •   "..label.."   ×" end
+		end
+	end
+	local function stop(reason)
+		if not driver.running then return end
+		driver.running=false
+		session=nil
+		if job then task.cancel(job) job=nil end
+		play.endFarm()
+		gui:SetAttribute("FarmRunning",false)
+		if flag then flag.Visible=false end
+		say(reason or "หยุดแล้ว")
+	end
+	driver.stop=stop
+	local function stopFromBadge()
+		stop()
+		refresh()
+	end
+	local function badge()
+		if not flag then
+			flag=Instance.new("TextButton")
+			flag.Name="FarmStop"
+			flag.Position=UDim2.fromOffset(9,87)
+			flag.Size=UDim2.fromOffset(295,31)
+			flag.BackgroundColor3=Color3.fromHex("241F1E")
+			flag.TextColor3=Color3.fromHex("FFC097")
+			flag.BorderSizePixel=0
+			flag.TextSize=14
+			flag.Font=Enum.Font.GothamBold
+			flag.TextTruncate=Enum.TextTruncate.AtEnd
+			flag.ZIndex=24
+			local corner=Instance.new("UICorner")
+			corner.CornerRadius=UDim.new(0,9)
+			corner.Parent=flag
+			flag.Parent=gui
+			listen(flag.Activated,stopFromBadge)
+		end
+		flag.Visible=true
+	end
+	local function schedule(p,delay)
+		if session~=p or job then return end
+		job=task.delay(delay,function()
+			job=nil
+			if session~=p then return end
+			if gui.Parent~=root or not minimized() then stop("พัก • เปิด HUB") return end
+			if not p.character then p.character=player.Character end
+			if not p.character then say("รอตัวละคร") schedule(p,2) return end
+			if player.Character~=p.character then stop("เปลี่ยนตัวละคร • หยุดแล้ว") return end
+			if not p.valid() then say("พัก • รอปิดเมนูหรือช่องพิมพ์") schedule(p,2) return end
+			local ok,state,label,waitFor=pcall(function()
+				if p.controls.ui("HolidayRewards") then return "wait","รอปิดปฏิทิน",3 end
+				if game.PlaceId==8304191830 then
+					return Farm.lobby(p.controls,p,p.cfg,p.read,os.clock)
+				end
+				return Farm.stage(p.controls,p,play,p.cfg,p.read,stopFromBadge)
+			end)
+			if session~=p then return end
+			if not ok or state=="stop" then
+				stop(ok and label or "หยุด • ตรวจข้อมูลเกม")
+				refresh()
+				return
+			end
+			if state=="travel" then
+				local sent=Farm.warp(player,root,p.route,label,os.clock())
+				label=sent and "รอวาร์ปไป "..label or "รอที่ "..label.." • ไม่มีวาร์ป"
+				waitFor=sent and 1.2 or 4
+			else
+				p.route.destination=nil
+			end
+			say(label or "รอข้อมูล")
+			schedule(p,waitFor or 1.1)
+		end)
+	end
+	function driver.start()
+		local cfg=farm.cfg
+		if not cfg.on or not cfg.autoStart or cfg.issue then say("ดูยอดเท่านั้น") return false end
+		if game.GameId~=3183403065 then say("รอเข้า Anime Adventures") return false end
+		if driver.running or play.busy() then say("หยุด Auto Play ก่อน") return false end
+		local p={cfg=cfg,character=player.Character,batch={kept={}},picker={},route={}}
+		function p.valid()
+			return session==p and gui.Parent==root and farm.cfg==cfg and minimized() and p.character and player.Character==p.character
+				and not input:GetFocusedTextBox() and not game:GetService("GuiService").MenuIsOpen
+		end
+		function p.read()
+			if not p.valid() then return end
+			local s=Farm.observe(player,cfg,true)
+			if p.valid() then return s end
+		end
+		p.controls=Farm.controls(player,root,gui,input,p.valid)
+		session=p
+		driver.running=true
+		badge()
+		gui:SetAttribute("FarmRunning",true)
+		say("กำลังเริ่ม • กดเพื่อหยุด")
+		schedule(p,2.5)
+		return true
+	end
+	local manual={}
+	function driver.warp(destination)
+		if driver.running then return end
+		local sent=Farm.warp(player,root,manual,destination,os.clock())
+		if sent then manual.destination=nil end
+		if sent then say("ส่งคำขอวาร์ป "..destination) return end
+		if game.PlaceId==8304191830 then
+			local c=Farm.controls(player,root,gui,input,function() return false end)
+			local target
+			if destination=="Cosmic Cat" then target=c.path(workspace,"_npcs.beerus.HumanoidRootPart")
+			else target=c.path(c.portal(),"Door") end
+			local part=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if part and target then
+				say(destination.." • "..math.ceil((part.Position-target.Position).Magnitude).." studs")
+				return
+			end
+		end
+		say("วาร์ปยังไม่พร้อม")
+	end
+	function driver.available() return Farm.warpPort(player,root)~=nil end
+	if player.CharacterRemoving then listen(player.CharacterRemoving,function(ch)
+		if session and session.character==ch then stop("เปลี่ยนตัวละคร • หยุดแล้ว") end
+	end) end
+	gui:SetAttribute("FarmRunning",false)
+	return driver
 end
 
 -- Enemy lanes are ordered from the gate to the player's base.
@@ -3324,7 +4094,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			corner.CornerRadius=UDim.new(0,10)
 			corner.Parent=flag
 			flag.Parent=gui
-			listen(flag.Activated,function() stop() refresh() end)
+			listen(flag.Activated,function() if play.cancelFarm then play.cancelFarm() else stop() refresh() end end)
 		end
 		local map=workspace:FindFirstChild("_UNITS")
 		if roundSeen~=map or lastWave>0 and (workspace:FindFirstChild("_wave_num") and workspace._wave_num.Value or 0)<lastWave then
@@ -3339,6 +4109,32 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		schedule(.55)
 		return true
 	end
+	-- Temporarily borrow Auto Play without saving over the user's preferences.
+	local borrowed
+	function play.endFarm()
+		if not borrowed then return end
+		stop()
+		order,counts,levels,percent,skip=borrowed.order,borrowed.counts,borrowed.levels,borrowed.percent,borrowed.skip
+		borrowed=nil
+		play.cancelFarm=nil
+		if flag then flag.Visible=false end
+		updateSlider()
+		prefsChanged()
+	end
+	function play.beginFarm(plan,pct,cancel)
+		if borrowed or active or closed or not stageLane() then return false end
+		if not table.find(plan,1) and not table.find(plan,6) then return false end
+		borrowed={order=order,counts=counts,levels=levels,percent=percent,skip=skip}
+		order,counts,levels,percent,skip={1,2,3,4,5,6},table.clone(plan),{15,15,15,15,15,15},pct,true
+		play.cancelFarm=cancel
+		placingOn,upgrade=true,true
+		updateSlider()
+		prefsChanged()
+		if start() then return true end
+		play.endFarm()
+		return false
+	end
+	function play.busy() return active end
 	function play.action(action)
 		if action=="reset" then
 			stop("พร้อมตั้งค่า")
@@ -3751,8 +4547,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v010")
-gui:SetAttribute("Build","0e0da3b617f2")
+gui:SetAttribute("Version","v011")
+gui:SetAttribute("Build","69cf1cbc5a02")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
@@ -3779,9 +4575,11 @@ local function resetPosition()
 end
 local update
 local play = autoPlay(root,gui,svcInput,svcRun,listen,function() return mini end,function() if update then update() end end)
+farm.driver=Farm.driver(me,root,gui,svcInput,play,farm,listen,function() return mini end,function() if update then update() end end)
 local function stop()
 	if disposed then return end
 	disposed = true
+	farm.driver.stop()
 	play.stop()
 	web.stop()
 	if effect then effect:Cancel() end
@@ -3850,7 +4648,8 @@ local function handle(action)
 	if disposed then return end
 	local animate=false
 	if not popup then
-		if farm.action(action) then update() return end
+		local farmResult=farm.action(action)
+		if farmResult=="hide" then action="minimize" elseif farmResult then update() return end
 		local result=play.action(action)
 		if result=="stay" then return end
 		if result=="hide" then action="minimize" end
@@ -4012,4 +4811,5 @@ listen(svcRun.RenderStepped,function(dt)
 end)
 gui.Parent=root
 web.start()
+if farm.cfg.on and farm.cfg.autoStart and farm.driver.start() then mini=true end
 adjust()
