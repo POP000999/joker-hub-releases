@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v011",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v012",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -744,7 +744,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v011",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v012",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2023,7 +2023,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v011"
+	snapshot.reader="v012"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -2832,8 +2832,8 @@ function Farm.view(player,screen)
 		if name=="kaiRead" or name=="reset" or name=="restore" then state.driver.stop() end
 		if name=="kaiRead" then reset(Farm.config()) return true end
 		if name=="kaiRun" or name=="kaiHunt" or name=="kaiCat" then
-			if not state.cfg.on or not state.cfg.autoStart then state.message="ดูยอด • ใส่ Auto Farm Stat = true" return true end
 			if name=="kaiRun" then
+				if not state.cfg.on or not state.cfg.autoStart then state.message="ดูยอด • ใส่ Auto Farm Stat = true" return true end
 				if state.driver.start() then return "hide" end
 			else
 				state.driver.warp(name=="kaiCat" and "Cosmic Cat" or "Summer Hunt")
@@ -2876,7 +2876,7 @@ function Farm.view(player,screen)
 		out.kaiInfo=cfg.issue and "แก้คอนฟิกแล้วกดอ่านใหม่" or not cfg.on and "ใส่ Config ก่อนโหลด HUB" or
 			(last and ("ข้อมูลล่าสุด "..tostring(math.max(0,math.floor(os.clock()-last))).." วิ") or "รอข้อมูลผู้เล่น")
 		local active=cfg.on and cfg.autoStart
-		local canWarp=active and state.driver.available()
+		local canWarp=state.driver.available()
 		if active then
 			out.kaiSource="Auto Farm Stat • "..cfg.source
 			out.kaiInfo=cfg.perfect and "ใช้ Cube ทั้งสองชนิด" or "ใช้เฉพาะ Stat Cube"
@@ -2916,7 +2916,7 @@ function Farm.view(player,screen)
 			out.kaiRight3="ลบ Tier • "..(#tiers>0 and table.concat(tiers,", ") or "ปิด")
 		end
 		out.kaiFooter=extra and ("Discord • "..(cfg.badUrl and "ตรวจ URL" or cfg.url and "ตั้งแล้ว" or "ว่าง")..
-			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง").."   /   ไม่ส่ง") or (active and (canWarp and "วาร์ป JOKER พร้อมใช้" or "ไม่มีวาร์ป JOKER • รอที่จุดหมาย") or "ดูยอดเท่านั้น • ไม่ใช้ของ")
+			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง").."   /   ไม่ส่ง") or (canWarp and (active and "กดวาร์ปเองได้ • เริ่มอัตโนมัติใช้ Cube จริง" or "วาร์ปเองได้ • ปิดการสุ่มอัตโนมัติ") or "วาร์ปได้จากล็อบบี้")
 	end
 	return state
 end
@@ -3371,6 +3371,143 @@ function Farm.roll(p,c,cfg,snapshot,kind,unit,stat,readAgain,now)
 	return "wait","รอยืนยัน "..panel.item
 end
 
+-- Local player, current lobby, two destinations. No game menu or server request.
+function Farm.lobbyHere()
+	return game.GameId==3183403065 and game.PlaceId==8304191830
+end
+
+-- The lobby arch leads onto a moving ship. The visible event sign on deck marks the second stop.
+function Farm.deck(c,avatar)
+	local portal=c.portal()
+	local banners=c.path(workspace,"_EVENT_CHALLENGES.Banners")
+	local sign=portal and banners and banners:FindFirstChild(portal.Name)
+	local screen=c.path(sign,"screen")
+	local part=avatar and avatar:FindFirstChild("HumanoidRootPart")
+	local ship=workspace:FindFirstChild("enel_ship")
+	if not part or not screen or not screen:IsA("BasePart") or not ship or (part.Position-screen.Position).Magnitude>180 then return end
+	local query=RaycastParams.new()
+	query.FilterType=Enum.RaycastFilterType.Include
+	query.FilterDescendantsInstances={ship}
+	query.RespectCanCollide=true
+	local under=workspace:Raycast(part.Position+Vector3.new(0,1,0),Vector3.new(0,-14,0),query)
+	if not under then return end
+	local axis=screen.CFrame.RightVector*Vector3.new(1,0,1)
+	if axis.Magnitude<.5 then return end
+	local marker=screen.Position-axis.Unit*2
+	local ground=workspace:Raycast(marker-Vector3.new(0,8,0),Vector3.new(0,-16,0),query)
+	if ground and ground.Normal.Y>.75 then return ground.Position,axis.Unit end
+end
+
+function Farm.deckNear(c,body)
+	local point=Farm.deck(c,body)
+	local part=body and body:FindFirstChild("HumanoidRootPart")
+	return point and part and (part.Position-point).Magnitude<10
+end
+
+function Farm.destination(c,name,body)
+	if name=="Cosmic Cat" then
+		local npc=c.path(workspace,"_npcs.beerus.HumanoidRootPart")
+		local talk=npc and npc:FindFirstChildOfClass("ProximityPrompt")
+		if not talk or talk.ActionText~="Talk" or talk.ObjectText~=name or talk.MaxActivationDistance<4 then return end
+		local front=npc.CFrame.LookVector*Vector3.new(1,0,1)
+		if front.Magnitude<.5 then return end
+		local distance=math.min(5,talk.MaxActivationDistance-.8)
+		return npc.Position+front.Unit*distance, -front.Unit
+	elseif name=="Summer Hunt" then
+		local deck,face=Farm.deck(c,body)
+		if deck then return deck,face,"deck" end
+		local portal=c.portal()
+		local door=c.path(portal,"Door")
+		local outside=c.path(portal,"Out")
+		if not door or not outside or not door:IsA("BasePart") or not outside:IsA("BasePart") then return end
+		local approach=(door.Position-outside.Position)*Vector3.new(1,0,1)
+		if approach.Magnitude<1 or approach.Magnitude>35 then return end
+		return outside.Position+approach-approach.Unit*(door.Size.Z*.5+.48),approach.Unit,"arch"
+	end
+end
+
+function Farm.atGate(c,body)
+	local point=Farm.destination(c,"Summer Hunt",body)
+	local part=body and body:FindFirstChild("HumanoidRootPart")
+	if not part or not point then return false end
+	local diff=part.Position-point
+	return diff.X^2+diff.Z^2<=2.25 and math.abs(diff.Y)<7
+end
+
+function Farm.landingPoint(avatar,rootPart,human,point,forward)
+	local floorQuery=RaycastParams.new()
+	floorQuery.FilterType=Enum.RaycastFilterType.Exclude
+	floorQuery.FilterDescendantsInstances={avatar}
+	floorQuery.RespectCanCollide=true
+	local floor=workspace:Raycast(point+Vector3.new(0,4,0),Vector3.new(0,-12,0),floorQuery)
+	if not floor or floor.Normal.Y<.75 or floor.Material==Enum.Material.Water then return end
+	local lift=rootPart.Size.Y*.5+human.HipHeight
+	if human.RigType==Enum.HumanoidRigType.R6 then
+		local leg=avatar:FindFirstChild("Left Leg")
+		lift+=leg and leg.Size.Y or 2
+	end
+	local spot=floor.Position+Vector3.new(0,math.max(lift,2)+.2,0)
+	local cf=CFrame.lookAt(spot,spot+forward)
+	local overlap=OverlapParams.new()
+	overlap.FilterType=Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances={avatar}
+	overlap.RespectCanCollide=true
+	overlap.MaxParts=1
+	if #workspace:GetPartBoundsInBox(cf,rootPart.Size,overlap)>0 then return end
+	return cf
+end
+
+-- Authorize only the current local avatar. Keep vehicle, respawn and input ownership intact.
+function Farm.travel(player,c,route,name,valid)
+	if name~="Cosmic Cat" and name~="Summer Hunt" then return false,"ไม่รู้จักจุดหมาย" end
+	if not Farm.lobbyHere() or player~=game:GetService("Players").LocalPlayer then return false,"วาร์ปได้เฉพาะล็อบบี้" end
+	if not valid() or route.busy then return false,"รอพร้อมวาร์ป" end
+	if c.ui("StatReroll.grid") or c.ui("collection.grid") or c.ui("Dialogue.Frame") then return false,"ปิดหน้าต่างเกมก่อนวาร์ป" end
+	if os.clock()<(route.cooldown or 0) then return false,"รอสักครู่ก่อนวาร์ป" end
+	local avatar=player.Character
+	local function current()
+		return valid() and avatar and player.Character==avatar and Farm.lobbyHere() and avatar:IsDescendantOf(workspace)
+	end
+	local function move(deckOnly)
+		if not current() then return false,"ยกเลิกวาร์ป" end
+		local humanoid=avatar:FindFirstChildOfClass("Humanoid")
+		local rootPart=avatar:FindFirstChild("HumanoidRootPart")
+		if not rootPart or not humanoid or rootPart.Anchored or humanoid.Health<=0 or humanoid.Sit or humanoid.SeatPart or humanoid.MoveDirection.Magnitude>.05 then
+			return false,"รอตัวละครยืนอยู่กับที่"
+		end
+		local point,forward,step=Farm.destination(c,name,avatar)
+		if not point or (deckOnly and step~="deck") then return false,"หา "..name.." ไม่เจอ" end
+		local cf=Farm.landingPoint(avatar,rootPart,humanoid,point,forward)
+		if not cf then return false,"ไม่มีพื้นว่างที่ "..name end
+		if not current() then return false,"ยกเลิกวาร์ป" end
+		route.cooldown=os.clock()+1.5
+		local pivot=cf*rootPart.CFrame:ToObjectSpace(avatar:GetPivot())
+		avatar:PivotTo(pivot)
+		local steps=step=="arch" and { .55,.85,1,1.4 } or { .55,.85 }
+		for _,delay in ipairs(steps) do
+			task.wait(delay)
+			if not current() or not rootPart.Parent or humanoid.Health<=0 then return false,"ยกเลิกวาร์ป" end
+			if step=="arch" then
+				if Farm.deck(c,avatar) then return true,"deck" end
+				if Farm.queueButton(c,c.path(c.portal(),"Door"),avatar) then return true,"ready" end
+			elseif (rootPart.Position-cf.Position).Magnitude>3.5 then
+				return false,"ตำแหน่งเปลี่ยน • หยุดวาร์ป"
+			end
+		end
+		if step=="arch" then return false,"ไม่พบจุดขึ้นเรือ" end
+		if name=="Cosmic Cat" and not Farm.atCat(c) then return false,"ยังไม่ถึงระยะคุย" end
+		if step=="deck" and not Farm.deckNear(c,avatar) then return false,"ยังไม่ถึงประตูบนเรือ" end
+		return true,"ready"
+	end
+	local ok,where=move(false)
+	if ok and where=="deck" then
+		task.wait(.65)
+		ok,where=move(true)
+	end
+	if not ok then return false,where end
+	return true,"ถึง "..name.." แล้ว"
+end
+
 function Farm.inSummer(c)
 	for _,sub in ipairs({"Map","Level"}) do
 		local title=c.text(c.ui("Waves.HealthBar.LevelTitle."..sub)):lower()
@@ -3378,8 +3515,17 @@ function Farm.inSummer(c)
 	end
 	return false
 end
-function Farm.queueButton(c,door)
-	if not door or not c.near(door,16) then return end
+function Farm.closeMode(c)
+	local base="NotificationWindows.Popups.MatchmakingPromptAuto"
+	local function check()
+		return c.text(c.ui(base..".Main.Title"))=="Select Mode" and c.text(c.ui(base..".Main.Buttons.Matchmaking.Title"))=="Find Match"
+	end
+	if not check() then return true end
+	return c.click(base..".Close",check)
+end
+
+function Farm.queueButton(c,door,avatar)
+	if not door or not (c.near(door,16) or avatar and Farm.deckNear(c,avatar)) then return end
 	local popups=c.ui("NotificationWindows.Popups")
 	if not popups then return end
 	local found
@@ -3450,6 +3596,10 @@ function Farm.lobby(c,p,cfg,read,now)
 	local kind,unit,stat=Farm.choose(cfg,s,p.batch)
 	if kind=="waiting" then return "wait","รอข้อมูลยอดและเกรด",3 end
 	if kind=="all" or kind=="one" then
+		if Farm.atCat(c) and c.ui("NotificationWindows.Popups.MatchmakingPromptAuto") then
+			if not Farm.closeMode(c) then return "stop","ปิด Select Mode ก่อนสุ่ม" end
+			return "wait","ปิดหน้าต่าง Summer Hunt"
+		end
 		local state,label=Farm.pick(c,p.picker,unit,t)
 		if state~="ready" then return state,label end
 		return Farm.roll(p,c,cfg,s,kind,unit,stat,read,now)
@@ -3475,21 +3625,27 @@ function Farm.lobby(c,p,cfg,read,now)
 	end
 	local portal=c.portal()
 	local door=portal and portal:FindFirstChild("Door")
-	local button=Farm.queueButton(c,door)
+	local button=Farm.queueButton(c,door,p.character)
 	if button then
 		if not c.click(button,function()
-			return portal==c.portal() and Farm.queueButton(c,door)==button
+			return portal==c.portal() and Farm.queueButton(c,door,p.character)==button
 		end) then return "stop","ตรวจปุ่ม Find Match" end
 		p.joined=now()
 		return "wait","เข้าคิว Summer Hunt",3
 	end
-	if door and c.near(door,16) then return "wait","รอปุ่ม Find Match",2 end
+	if Farm.atGate(c,p.character) then
+		p.gateWait=p.gateWait or t
+		if t-p.gateWait>12 then return "stop","ไม่พบปุ่ม Find Match" end
+		return "wait","รอปุ่ม Find Match",2
+	end
+	p.gateWait=nil
 	return "travel","Summer Hunt"
 end
 
 function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 	local driver={running=false}
 	local flag,job,session
+	local manual={route={}}
 	local function say(label)
 		if farm.message~=label then
 			farm.message=label
@@ -3498,6 +3654,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		end
 	end
 	local function stop(reason)
+		manual.nonce=nil
 		if not driver.running then return end
 		driver.running=false
 		session=nil
@@ -3557,11 +3714,22 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 				return
 			end
 			if state=="travel" then
-				local sent=Farm.warp(player,root,p.route,label,os.clock())
-				label=sent and "รอวาร์ปไป "..label or "รอที่ "..label.." • ไม่มีวาร์ป"
-				waitFor=sent and 1.2 or 4
-			else
-				p.route.destination=nil
+				if p.route.destination==label then
+					stop("จุดหมายเปลี่ยน • หยุดวาร์ป")
+					refresh()
+					return
+				end
+				p.route.destination=label
+				say("วาร์ปไป "..label)
+				local good,arrived,note=pcall(Farm.travel,player,p.controls,p.route,label,p.valid)
+				if session~=p then return end
+				if not good or not arrived then
+					stop(good and note or "ตรวจจุดวาร์ป")
+					refresh()
+					return
+				end
+				label=note
+				waitFor=.85
 			end
 			say(label or "รอข้อมูล")
 			schedule(p,waitFor or 1.1)
@@ -3571,6 +3739,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		local cfg=farm.cfg
 		if not cfg.on or not cfg.autoStart or cfg.issue then say("ดูยอดเท่านั้น") return false end
 		if game.GameId~=3183403065 then say("รอเข้า Anime Adventures") return false end
+		if manual.busy then say("รอวาร์ปเสร็จก่อน") return false end
 		if driver.running or play.busy() then say("หยุด Auto Play ก่อน") return false end
 		local p={cfg=cfg,character=player.Character,batch={kept={}},picker={},route={}}
 		function p.valid()
@@ -3591,26 +3760,36 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		schedule(p,2.5)
 		return true
 	end
-	local manual={}
 	function driver.warp(destination)
-		if driver.running then return end
-		local sent=Farm.warp(player,root,manual,destination,os.clock())
-		if sent then manual.destination=nil end
-		if sent then say("ส่งคำขอวาร์ป "..destination) return end
-		if game.PlaceId==8304191830 then
-			local c=Farm.controls(player,root,gui,input,function() return false end)
-			local target
-			if destination=="Cosmic Cat" then target=c.path(workspace,"_npcs.beerus.HumanoidRootPart")
-			else target=c.path(c.portal(),"Door") end
-			local part=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if part and target then
-				say(destination.." • "..math.ceil((part.Position-target.Position).Magnitude).." studs")
-				return
-			end
+		if driver.running or manual.busy or play.busy() then return end
+		if not Farm.lobbyHere() then
+			local sent=game.GameId~=3183403065 and Farm.warp(player,root,manual,destination,os.clock())
+			if sent then manual.destination=nil end
+			say(sent and "ส่งคำขอวาร์ป "..destination or "วาร์ปได้เฉพาะล็อบบี้")
+			return
 		end
-		say("วาร์ปยังไม่พร้อม")
+		local nonce={}
+		manual.nonce=nonce
+		local function valid()
+			return manual.nonce==nonce and gui.Parent==root and not driver.running and not minimized()
+				and not input:GetFocusedTextBox() and not game:GetService("GuiService").MenuIsOpen
+		end
+		local c=Farm.controls(player,root,gui,input,valid)
+		manual.busy=true
+		say("วาร์ปไป "..destination)
+		refresh()
+		local ok,arrived,label=pcall(Farm.travel,player,c,manual.route,destination,valid)
+		manual.busy=false
+		if manual.nonce~=nonce or gui.Parent~=root then return end
+		manual.nonce=nil
+		if ok and arrived and destination=="Cosmic Cat" and c.ui("NotificationWindows.Popups.MatchmakingPromptAuto") then
+			label="ถึง Cosmic Cat • ปิด Select Mode"
+		end
+		say(ok and label or "วาร์ปไม่ได้ • ตรวจจุดหมาย")
 	end
-	function driver.available() return Farm.warpPort(player,root)~=nil end
+	function driver.available()
+		return Farm.lobbyHere() or game.GameId~=3183403065 and Farm.warpPort(player,root)~=nil
+	end
 	if player.CharacterRemoving then listen(player.CharacterRemoving,function(ch)
 		if session and session.character==ch then stop("เปลี่ยนตัวละคร • หยุดแล้ว") end
 	end) end
@@ -4547,8 +4726,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v011")
-gui:SetAttribute("Build","69cf1cbc5a02")
+gui:SetAttribute("Version","v012")
+gui:SetAttribute("Build","208869360ac9")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
