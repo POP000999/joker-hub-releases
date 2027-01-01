@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v017",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v018",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -755,7 +755,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v017",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v018",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2045,7 +2045,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v017"
+	snapshot.reader="v018"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -2692,12 +2692,13 @@ do
 			return math.clamp(math.floor(v),lo,hi)
 		end
 		local enabled=yes(map.farmstatmode) or (map.farmstatmode==nil and norm(map.mode)=="farmstat")
-		local cfg={on=enabled,autoStart=type(source)=="table" and rawget(source,"Auto Farm Stat")==true,
+		local explicit=type(source)=="table" and rawget(source,"Auto Farm Stat")
+		local cfg={on=enabled,autoStart=enabled and (explicit==nil or explicit==true),
 			perfect=map.useperfectstatcube==true,source=type(source)=="table" and from or "–",
 			units={},want={},rollAt=number("rollatcubes",20,1,1000000000),farmTo=number("farmpearlsto",30000,150,1000000000),
 			pct=number("placeatpath",95,1,100),rank=ranks[grade(map.stopatrank) or 11],
-			daily=yes(map.dailychallenge),claim=map.claimrewards==nil or yes(map.claimrewards),
-			equip=map.equipbestcharm==nil or yes(map.equipbestcharm),tiers={},sell=map.autosellsummons==nil or yes(map.autosellsummons),
+			daily=yes(map.dailychallenge),claim=yes(map.claimrewards),
+			equip=yes(map.equipbestcharm),tiers={},sell=yes(map.autosellsummons),
 			white=yes(map.whitescreen),url=endpoint(map.webhook)==true}
 		if map.stopatrank~=nil and not grade(map.stopatrank) then cfg.issue="ตรวจเกรดเป้าหมาย" end
 		if type(map.webhookping)=="string" then
@@ -2727,13 +2728,31 @@ do
 			local threshold=tonumber(map.rollatcubes)
 			if not threshold or threshold<1 or threshold~=math.floor(threshold) or threshold>1000000000 then cfg.issue="ตรวจจำนวน Cube" end
 		end
-		if cfg.autoStart and (not map.units or type(map.units)~="table" or #map.units==0) then cfg.issue="ระบุ Units ก่อนเริ่ม" end
+		if explicit==true and (not map.units or type(map.units)~="table" or #map.units==0) then cfg.issue="ระบุ Units ก่อนเริ่ม" end
 		if cfg.issue then cfg.on=false end
 		return cfg
 	end
-	function Farm.config()
+	local function surroundings()
 		local ok,env=pcall(function() return (getgenv and getgenv()) or _G end)
-		local good,cfg=pcall(Farm.read,ok and env or {})
+		return ok and type(env)=="table" and env or {}
+	end
+	-- Read when needed and never stored in the settings, the UI or the teleport handoff.
+	function Farm.hook()
+		local env=surroundings()
+		local source=rawget(env,"OrderConfig")
+		if type(source)~="table" then source=rawget(env,"Config") end
+		if type(source)~="table" then return end
+		local url,ping
+		for k,v in next,source do
+			if type(k)=="string" and type(v)=="string" then
+				if norm(k)=="webhook" then url=endpoint(v) and v end
+				if norm(k)=="webhookping" then ping=v:match("^<?@?!?(%d+)>?$") end
+			end
+		end
+		return url,ping and #ping>=15 and #ping<=22 and ping or nil
+	end
+	function Farm.config()
+		local good,cfg=pcall(Farm.read,surroundings())
 		if good then return cfg end
 		cfg=Farm.read({}) cfg.issue="ตรวจรูปแบบ Config" return cfg
 	end
@@ -2870,7 +2889,7 @@ function Farm.view(player,screen)
 		if name=="kaiRead" then reset(Farm.config()) return true end
 		if name=="kaiRun" or name=="kaiHunt" or name=="kaiCat" then
 			if name=="kaiRun" then
-				if not state.cfg.on or not state.cfg.autoStart then state.message="ดูยอด • ใส่ Auto Farm Stat = true" return true end
+				if not state.cfg.on or not state.cfg.autoStart then state.message="Auto Farm Stat ปิดอยู่ใน Config" return true end
 				if state.driver.start() then return "hide" end
 			else
 				state.driver.warp(name=="kaiCat" and "Cosmic Cat" or "Summer Hunt")
@@ -2915,7 +2934,7 @@ function Farm.view(player,screen)
 		local active=cfg.on and cfg.autoStart
 		local canWarp=state.driver.available()
 		if active then
-			out.kaiSource="Auto Farm Stat • "..cfg.source
+			out.kaiSource="ไก่ตัน • "..cfg.source
 			out.kaiInfo=cfg.perfect and "ใช้ Cube ทั้งสองชนิด" or "ใช้เฉพาะ Stat Cube"
 		end
 		out.kaiCatLabel=canWarp and "วาร์ป Cosmic Cat" or "Cosmic Cat"
@@ -2953,7 +2972,7 @@ function Farm.view(player,screen)
 			out.kaiRight3="ลบ Tier • "..(#tiers>0 and table.concat(tiers,", ") or "ปิด")
 		end
 		out.kaiFooter=extra and ("Discord • "..(cfg.badUrl and "ตรวจ URL" or cfg.url and "ตั้งแล้ว" or "ว่าง")..
-			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง").."   /   ไม่ส่ง") or (canWarp and (active and "กดวาร์ปเองได้ • เริ่มอัตโนมัติใช้ Cube จริง" or "วาร์ปเองได้ • ปิดการสุ่มอัตโนมัติ") or "วาร์ปได้จากล็อบบี้")
+			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง")..(cfg.url and "   /   แจ้งเมื่อได้เกรดหรืออีโว" or "")) or (canWarp and (active and "เริ่มแล้วใช้ Cube และ Pearls จริง" or "วาร์ปเองได้ • ปิดการสุ่มอัตโนมัติ") or "วาร์ปได้จากล็อบบี้")
 	end
 	return state
 end
@@ -2963,7 +2982,7 @@ function Farm.teamPlan(snapshot)
 	local eligible = 0
 	for slot = 1, 3 do
 		local unit = snapshot.slots[slot]
-		if unit and unit.base and unit.state=="below" and not unit.evolved and unit.kills < unit.goal then
+		if unit and unit.base and not unit.evolved and unit.kills < unit.goal then
 			kills[unit.base] = (kills[unit.base] or 0) + 1
 			eligible += 1
 		end
@@ -2973,7 +2992,7 @@ function Farm.teamPlan(snapshot)
 	local placed = 0
 	for slot = 1, 6 do
 		local unit = snapshot.slots[slot]
-		if unit and eligible > 0 and slot <= 3 and unit.base and unit.state=="below" and not unit.evolved and unit.kills < unit.goal then
+		if unit and eligible > 0 and slot <= 3 and unit.base and not unit.evolved and unit.kills < unit.goal then
 			counts[slot] = kills[unit.base] > 1 and 1 or 6
 		elseif unit and eligible == 0 and slot >= 4 then
 			counts[slot] = 6
@@ -3032,59 +3051,6 @@ function Farm.choose(settings, snapshot, batch)
 	return "farm"
 end
 
-function Farm.sameGrades(settings, unit, visible)
-	if not unit or not visible or unit.id ~= visible.id or unit.name ~= visible.name then return false end
-	if Farm.grades(settings,unit.grades) ~= "below" or Farm.grades(settings,visible.grades) ~= "below" then return false end
-	for index = 1, 3 do
-		if Farm.grade(unit.grades[index]) ~= Farm.grade(visible.grades[index]) then return false end
-	end
-	return true
-end
-
-function Farm.checkReceipt(previous, snapshot)
-	if not snapshot or not snapshot.targets or not snapshot.targets[previous.id] then return "wait" end
-	local unit = snapshot.targets[previous.id]
-	local balance = snapshot[previous.kind]
-	if type(balance) ~= "number" then return "wait" end
-	if balance > previous.balance or balance < previous.balance - 1 then return "uncertain" end
-	if snapshot[previous.other] ~= previous.unused then return "uncertain" end
-	if balance == previous.balance or unit.state == "unknown" or not unit.signature or unit.signature == previous.before then return "wait" end
-	if unit.state == "done" then return "keep" end
-	if unit.state == "below" then return "next" end
-	return "wait"
-end
-
--- The selection list has per-card IDs. The final result card may only show a name and three grades.
-function Farm.identify(snapshot, card, pickedId)
-	if not card or not snapshot or not snapshot.targets or not pickedId then return end
-	local match
-	for id, unit in pairs(snapshot.targets) do
-		if (not card.id or card.id == id) and unit.name == card.name and unit.grades then
-			local equal = true
-			for i = 1, 3 do
-				local grade = Farm.grade(card.grades[i])
-				if not grade or grade ~= Farm.grade(unit.grades[i]) then equal = false break end
-			end
-			if equal then
-				if match then return end
-				match = id
-			end
-		end
-	end
-	if match == pickedId then return {id=match, name=card.name, grades=card.grades} end
-end
-
-function Farm.bill(settings, snapshot, unit, pickedId, panel, kind, stat)
-	if not settings.on or not settings.autoStart or settings.issue or not panel or not unit or not unit.signature then return end
-	if kind ~= "all" and (kind ~= "one" or not settings.perfect or snapshot.all ~= 0 or not stat or stat < 1 or stat > 3) then return end
-	if not Farm.sameGrades(settings,unit,Farm.identify(snapshot,panel,pickedId)) then return end
-	if not panel.button or panel.balance ~= snapshot[kind] or panel.balance < 1 or panel.cost ~= 1 then return end
-	if panel.item ~= (kind=="all" and "Stat Cube" or "Perfect Stat Cube") then return end
-	if panel.action ~= (kind=="all" and "Reroll All" or "Reroll") then return end
-	local other = kind=="all" and "one" or "all"
-	return {id=unit.id,kind=kind,balance=panel.balance,other=other,unused=snapshot[other],before=unit.signature}
-end
-
 -- The companion can be installed by the lobby owner. No walking or in-game teleports.
 function Farm.warpPort(player, root)
 	local port = root:FindFirstChild("JokerHubTravel")
@@ -3105,9 +3071,8 @@ function Farm.warp(player, root, route, name, now)
 	return route.destination == name and now < route.cooldown
 end
 
-function Farm.controls(player,root,gui,input,valid)
+function Farm.controls(player,root)
 	local obj={}
-	local device
 	local function path(node,s)
 		for k in s:gmatch("[^%.]+") do
 			node=node and node:FindFirstChild(k)
@@ -3130,146 +3095,10 @@ function Farm.controls(player,root,gui,input,valid)
 		if not n or not shown(n) or not (n:IsA("TextButton") or n:IsA("TextLabel")) then return "" end
 		return (n.Text:gsub("<.->",""):gsub("^%s+",""):gsub("%s+$",""))
 	end
-	local function btn(n)
-		while n and n~=root do
-			if n:IsA("GuiButton") then return n end
-			n=n.Parent
-		end
-	end
-	local function match(group,label,pattern)
-		if not group or not shown(group) then return end
-		local hit
-		for _,n in ipairs(group:GetDescendants()) do
-			if n:IsA("TextLabel") or n:IsA("TextButton") then
-				local v=text(n):lower()
-				if v~="" and (v==label or pattern and v:match(pattern)) then
-					local b=btn(n)
-					if b then
-						if hit and b~=hit then return end
-						hit=b
-					end
-				end
-			end
-		end
-		return hit
-	end
-	local function control()
-		if not device then device=input:CreateVirtualInput() end
-		return device
-	end
-	local function inside(n,p)
-		local size=workspace.CurrentCamera.ViewportSize
-		local inset=game:GetService("GuiService"):GetGuiInset()
-		if p.X<=3 or p.Y<=2 or p.X>=size.X-3 or p.Y>=size.Y-inset.Y-2 then return false end
-		for _,v in ipairs(root:GetGuiObjectsAtPosition(p.X,p.Y)) do
-			if v==n then return true end
-			if v:IsDescendantOf(n) then
-				if v:IsA("GuiButton") and v.Active then return false end
-				continue
-			end
-			if v:IsA("GuiButton") and v.Active or v:IsA("GuiObject") and v.Active and not n:IsDescendantOf(v) then return false end
-		end
-		return false
-	end
-	local function click(n,guard)
-		if type(n)=="string" then n=ui(n) end
-		if not n or not n:IsA("GuiButton") or not n.Active or not n.Interactable or n.AbsoluteSize.X<2 or n.AbsoluteSize.Y<2 or not shown(n) or not valid() then return false end
-		local p=n.AbsolutePosition+n.AbsoluteSize*.5
-		local sc=n:FindFirstAncestorWhichIsA("ScrollingFrame")
-		if sc and (p.Y<=sc.AbsolutePosition.Y or p.Y>=sc.AbsolutePosition.Y+sc.AbsoluteSize.Y) then
-			sc.CanvasPosition=Vector2.new(sc.CanvasPosition.X,math.clamp(sc.CanvasPosition.Y+p.Y-sc.AbsolutePosition.Y-sc.AbsoluteSize.Y*.5,0,math.max(0,sc.AbsoluteCanvasSize.Y-sc.AbsoluteSize.Y)))
-			task.wait(.28)
-			p=n.AbsolutePosition+n.AbsoluteSize*.5
-		end
-		if not inside(n,p) then
-			for _,delta in ipairs({Vector2.new(0,.29),Vector2.new(0,-.29),Vector2.new(.29,0),Vector2.new(-.29,0)}) do
-				local q=p+delta*n.AbsoluteSize
-				if inside(n,q) then p=q break end
-			end
-		end
-		if not valid() or not shown(n) or not inside(n,p) then return false end
-		local d=control()
-		local inset=game:GetService("GuiService"):GetGuiInset()
-		local point=p+(d.ScreenInsets==Enum.ScreenInsets.None and inset or Vector2.zero)
-		local moved=pcall(function() d:SendMousePosition(point) end)
-		if not moved then return false,"covered" end
-		task.wait(.15)
-		if not valid() or not shown(n) or not n.Active or not n.Interactable or not inside(n,p) or (input:GetMouseLocation()-inset-p).Magnitude>6 then return false end
-		if guard and not guard() then return false end
-		if not valid() or not inside(n,p) or not shown(n) or not n.Active or not n.Interactable then return false end
-		d:SendMouseButton(point,Enum.UserInputType.MouseButton1,true,0)
-		task.wait(.09)
-		d:SendMouseButton(point,Enum.UserInputType.MouseButton1,false,0)
-		task.wait(.35)
-		return true
-	end
-	local function accessibleClick(n,guard)
-		local clicked,reason=click(n,guard)
-		if clicked or reason~="covered" or not valid() then return clicked end
-		local target=type(n)=="string" and ui(n) or n
-		local results=ui("ResultsUI")
-		local cards=ui("collection.grid.List.Outer.UnitFrames")
-		if not target or not ((results and target:IsDescendantOf(results)) or (cards and target:IsDescendantOf(cards))) then return false end
-		local chat=game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
-		if not chat or not chat.Enabled then return false end
-		local ok,success=pcall(function()
-			chat.Enabled=false
-			task.wait(.35)
-			if not valid() or not shown(target) then return false end
-			return click(target,guard)
-		end)
-		chat.Enabled=true
-		return ok and success==true
-	end
-	local function uid(n)
-		if not n then return end
-		local value=n:FindFirstChild("_uuid") or n:FindFirstChild("uuid")
-		if value and value:IsA("StringValue") then return value.Value end
-		return n:GetAttribute("uuid") or n:GetAttribute("UUID")
-	end
-	obj.uid=uid
-	function obj.key(name)
-		if not valid() or name~="K" then return false end
-		local dev=control()
-		dev:SendKey(true,Enum.KeyCode[name],false)
-		task.wait(.09)
-		dev:SendKey(false,Enum.KeyCode[name],false)
-		task.wait(.42)
-		return true
-	end
-	local function card(list,id)
-		if not list then return end
-		local team=list:FindFirstChild("TeamRow")
-		if team and shown(team) then
-			for i=1,6 do
-				local n=path(team,tostring(i).."Slot."..tostring(i))
-				if n and n:IsA("GuiButton") and shown(n) and uid(n)==id then return n end
-			end
-		end
-		local target=list:FindFirstChild(id)
-		if target and target:IsA("GuiButton") and shown(target) and uid(target)==id then return target end
-		for _,v in ipairs(list:GetChildren()) do
-			if v:IsA("GuiButton") and shown(v) and uid(v)==id then return v end
-		end
-	end
 	function obj.near(point,range)
 		local character=player.Character
 		local rootPart=character and character:FindFirstChild("HumanoidRootPart")
 		return point and rootPart and (point.Position-rootPart.Position).Magnitude<=range
-	end
-	function obj.talk(who)
-		local n=path(workspace,"_npcs."..who..".HumanoidRootPart")
-		local prompt=n and n:FindFirstChildOfClass("ProximityPrompt")
-		if not prompt or not prompt.Enabled or prompt.ActionText~="Talk" or prompt.ObjectText~="Cosmic Cat" then return false end
-		if not obj.near(n,prompt.MaxActivationDistance-.4) then return false end
-		if not valid() then return false end
-		local d=control()
-		local key=prompt.KeyboardKeyCode
-		if key~=Enum.KeyCode.E then return false end
-		d:SendKey(true,key,false)
-		task.wait(math.max(.12,prompt.HoldDuration+.05))
-		d:SendKey(false,key,false)
-		return true
 	end
 	function obj.portal()
 		local f=path(workspace,"_EVENT_CHALLENGES.Lobbies")
@@ -3279,159 +3108,14 @@ function Farm.controls(player,root,gui,input,valid)
 			if label and label:IsA("TextLabel") and label.Text=="Summer Hunt" and v:FindFirstChild("Out") and v:FindFirstChild("Door") then return v end
 		end
 	end
-	obj.ui,obj.click,obj.text,obj.path,obj.match,obj.card,obj.shown=ui,accessibleClick,text,path,match,card,shown
+	obj.ui,obj.text,obj.path,obj.shown=ui,text,path,shown
 	return obj
-end
-
-function Farm.statPanel(c, kind, stat)
-	local base = "StatReroll.grid."
-	local card = c.ui(base.."ReceiveUnit.CollectionUnitFrame")
-	if not card then return end
-	local panel = {id=c.uid(card), name=c.text(c.path(card,"name")), grades={}}
-	local stats = {"Attack","Cooldown","Range"}
-	for i, key in ipairs(stats) do
-		panel.grades[i] = c.text(c.ui(base.."UnitStats."..key..".Rank.TextLabel"))
-	end
-	local item = kind=="all" and "UseItemFrame.reroll_stat_all" or "RerollSpecificStatItem.reroll_stat_specific"
-	panel.item = c.text(c.ui(base..item..".name"))
-	local ratio = c.text(c.ui(base..item..".Amount_Enough")):gsub(",","")
-	local n, cost = ratio:match("^(%d+)%s*/%s*(%d+)$")
-	panel.balance, panel.cost = tonumber(n),tonumber(cost)
-	if kind=="all" or stats[stat] then
-		panel.button = c.ui(base..(kind=="all" and "Reroll" or "UnitStats."..stats[stat]..".Reroll"))
-		panel.action = c.text(c.path(panel.button,"Main.text"))
-	end
-	return panel
 end
 
 function Farm.atCat(c)
 	local npc = c.path(workspace,"_npcs.beerus.HumanoidRootPart")
 	local prompt = npc and npc:FindFirstChildOfClass("ProximityPrompt")
 	return prompt and prompt.ActionText=="Talk" and prompt.ObjectText=="Cosmic Cat" and c.near(npc,prompt.MaxActivationDistance-.4)
-end
-
--- Navigate the stat picker only. Nothing in this routine presses a consumable button.
-function Farm.pick(c, p, unit, now)
-	local grid = "StatReroll.grid."
-	local list = "collection.grid."
-	local details = list.."UnitOptions2.Main."
-	local function nextStep(phase, label)
-		p.phase,p.untilAt=phase,now+10
-		return "wait",label
-	end
-	local function blocked()
-		return "stop","ตรวจหน้าต่างที่บังปุ่ม"
-	end
-	if p.untilAt and now>p.untilAt then return "stop","หมดเวลารอเมนูยูนิต" end
-	if p.id and p.id~=unit.id and p.phase~="picked" then return "stop","เป้าหมายเปลี่ยนระหว่างเลือก" end
-	if c.ui("StatReroll.grid") then
-		local selected=c.ui(grid.."ReceiveUnit.CollectionUnitFrame")
-		if selected and p.phase=="picked" and p.id==unit.id then
-			p.untilAt=nil
-			return "ready"
-		end
-		if p.phase=="list" and selected then return "wait","รอช่องยูนิต" end
-		if p.phase=="picked" and p.id==unit.id and not selected then return "stop","ไม่มีการ์ดยืนยันยูนิต" end
-		if selected and not p.id then return "stop","เปิดหน้าสุ่มใหม่ก่อนเริ่ม" end
-		local blank=c.ui(grid.."ReceiveUnit.NewUnitBlankFrame")
-		if blank and c.text(c.path(blank,"UnitsQuestionMark"))~="Pick unit" then return blocked() end
-		if not (blank or selected) then return "wait","รอช่องยูนิต" end
-		if not c.click(blank or selected) then return blocked() end
-		p.id,p.scroll,p.pages=unit.id,false,0
-		return nextStep("list","เลือก "..unit.name)
-	end
-	if c.ui("collection.grid") then
-		local function picker() return c.ui(list.."Bottom.CancelSlot.Cancel") end
-		if not picker() then return "stop","ปิดหน้าจัดทีมก่อนเริ่ม" end
-		if p.phase=="options" then
-			local path=details.."Options.ScrollingFrame.Use"
-			local function exact()
-				return picker() and c.text(c.ui(details.."Desc.name"))==unit.name and
-					c.text(c.ui(path..".inner.Main.text"))=="Use" and p.id==unit.id and c.uid(p.card)==unit.id
-			end
-			if not c.ui(details.."Desc") then return "wait","รอปุ่มเลือก" end
-			if not exact() then return "stop","ข้อมูลการ์ดยูนิตเปลี่ยน" end
-			if not c.click(path,exact) then return blocked() end
-			p.card=nil
-			return nextStep("picked","ตรวจเกรด "..unit.name)
-		end
-		if p.phase=="picked" then return "wait","รอหน้าเกรด" end
-		if p.phase~="list" or c.ui("collection.grid.UnitOptions2.Main") then return "stop","ตรวจหน้าเลือกยูนิต" end
-		local frame=c.ui(list.."List.Outer.UnitFrames")
-		if not frame then return "wait","รอรายชื่อ" end
-		local card=c.card(frame,unit.id)
-		if card then
-			local function exact()
-				return picker() and c.uid(card)==unit.id and c.text(c.path(card,"name"))==unit.name
-			end
-			if not exact() or not c.click(card,exact) then return blocked() end
-			p.card=card
-			return nextStep("options","ตรวจชื่อ "..unit.name)
-		end
-		if not frame:IsA("ScrollingFrame") then return "stop","ไม่พบการ์ดเป้าหมาย" end
-		local limit=math.max(0,frame.AbsoluteCanvasSize.Y-frame.AbsoluteSize.Y)
-		local y=p.scroll and math.min(limit,frame.CanvasPosition.Y+frame.AbsoluteSize.Y*.76) or 0
-		if p.pages>80 or (p.scroll and frame.CanvasPosition.Y>=limit-1) then return "stop","ไม่พบยูนิต • ตรวจตัวกรอง" end
-		p.scroll,p.pages,p.untilAt=true,p.pages+1,now+10
-		frame.CanvasPosition=Vector2.new(frame.CanvasPosition.X,y)
-		return "wait","ค้นหา "..unit.name
-	end
-	if c.ui("Dialogue.Frame") then
-		local function cat() return c.text(c.ui("Dialogue.Frame.Inner.TextBG.Name_"))=="Cosmic Cat" end
-		if not cat() then return "stop","ปิดบทสนทนาอื่นก่อน" end
-		local option=c.match(c.ui("Dialogue.Frame"),"[reroll potential]")
-		p.dialogs=(p.dialogs or 0)+1
-		if p.dialogs>7 then return "stop","ตรวจบทสนทนา Cosmic Cat" end
-		if option then
-			if not c.click(option,function() return cat() and c.text(option):lower()=="[reroll potential]" end) then return blocked() end
-		elseif not c.match(c.ui("Dialogue.Frame"),"[quit]") then
-			if not c.click("Dialogue.Frame.Inner.TextBG.ImageButton",cat) then return blocked() end
-		else return blocked() end
-		return nextStep("dialog","คุยกับ Cosmic Cat")
-	end
-	if p.phase then return "wait","รอหน้าสุ่ม" end
-	if not Farm.atCat(c) then return "travel","Cosmic Cat" end
-	if not c.talk("beerus") then return "wait","รอปุ่มคุยกับ Cosmic Cat" end
-	return nextStep("dialog","เปิดหน้า Stat Reroll")
-end
-
--- One click may be outstanding. Both the debit and a fresh stat value must arrive.
-function Farm.settle(p, snapshot, now)
-	local prev=p.receipt
-	if not prev then return "idle" end
-	local status=Farm.checkReceipt(prev,snapshot)
-	if status=="uncertain" or now-prev.sent>12 then return "stop","ตรวจยอด Cube ก่อนเริ่มใหม่" end
-	if status=="wait" or now-prev.sent<1.6 then return "wait","รอยืนยันการสุ่ม" end
-	if status=="keep" then p.batch.kept[prev.id]=true end
-	p.receipt=nil
-	p.confirmed=(p.confirmed or 0)+1
-	return "wait",status=="keep" and "ได้เกรดแล้ว • ข้ามตัวนี้" or "ยืนยันผลแล้ว"
-end
-
-function Farm.roll(p,c,cfg,snapshot,kind,unit,stat,readAgain,now)
-	local panel=Farm.statPanel(c,kind,stat)
-	local picked=p.picker
-	if p.receipt or not p.batch.open or p.batch.current~=unit.id or p.batch.kept[unit.id] or picked.phase~="picked" then
-		return "stop","ตรวจสถานะการสุ่ม"
-	end
-	if not Farm.bill(cfg,snapshot,unit,picked.id,panel,kind,stat) then
-		return "stop","ตรวจชื่อซ้ำ เกรด และยอด Cube"
-	end
-	local function verify()
-		local fresh=readAgain()
-		if not fresh or not fresh.targets or fresh.all~=snapshot.all or fresh.one~=snapshot.one then return false end
-		local latest=fresh.targets[unit.id]
-		local current=Farm.statPanel(c,kind,stat)
-		if not current or current.button~=panel.button or not latest or latest.signature~=unit.signature or
-			latest.name~=unit.name or p.receipt or p.batch.kept[unit.id] then return false end
-		local bill=Farm.bill(cfg,fresh,latest,picked.id,current,kind,stat)
-		if not bill then return false end
-		bill.sent=now()
-		p.receipt=bill
-		return true
-	end
-	if not c.click(panel.button,verify) or not p.receipt then return "stop","ปุ่มหรือยอดเปลี่ยน • หยุดสุ่ม" end
-	return "wait","รอยืนยัน "..panel.item
 end
 
 -- Local player, current lobby, two destinations. No game menu or server request.
@@ -3579,15 +3263,6 @@ function Farm.inSummer(c)
 	end
 	return false
 end
-function Farm.closeMode(c)
-	local base="NotificationWindows.Popups.MatchmakingPromptAuto"
-	local function check()
-		return c.text(c.ui(base..".Main.Title"))=="Select Mode" and c.text(c.ui(base..".Main.Buttons.Matchmaking.Title"))=="Find Match"
-	end
-	if not check() then return true end
-	return c.click(base..".Close",check)
-end
-
 function Farm.queueButton(c,door,avatar)
 	if not door or not (c.near(door,16) or avatar and Farm.deckNear(c,avatar)) then return end
 	local popups=c.ui("NotificationWindows.Popups")
@@ -3607,140 +3282,58 @@ function Farm.queueButton(c,door,avatar)
 	return found
 end
 
-function Farm.resultButton(c,finish)
-	if not finish then
-		local area=c.ui("ResultsUI.Holder.Buttons.NextSlot.Next") or c.ui("ResultsUI.Holder.Buttons.Next")
-		return area and c.match(area,"next")
-	end
-	local area=c.ui("ResultsUI.Finished.NextSlot.Next") or c.ui("ResultsUI.Finished.Next")
-	return area and c.match(area,"return to lobby")
-end
-
 function Farm.stage(c,p,play,settings,read,stop)
-	local finish=c.ui("ResultsUI.Finished")~=nil
-	if finish or c.ui("ResultsUI.Holder") then
-		if not p.managed then return "stop","จบด่านเดิมแล้ว" end
+	local here=Farm.levelHere()
+	if c.ui("ResultsUI.Finished") or c.ui("ResultsUI.Holder") then
+		if not p.managed and not here then return "stop","จบด่านเดิมแล้ว" end
 		if not p.ended then
 			play.endFarm()
-			p.ended=true
-			return "wait","จบด่านแล้ว • รอผล"
+			p.managed,p.ended=true,true
 		end
-		if p.returned then return "wait","รอกลับล็อบบี้" end
-		if not finish and p.next then return "wait","รอสรุปผล" end
-		local button=Farm.resultButton(c,finish)
-		if not button then return "wait","รอหน้าสรุปผล" end
-		if not c.click(button,function() return Farm.resultButton(c,finish)==button end) then return "stop","ตรวจหน้าสรุปผล" end
-		if finish then p.returned=true else p.next=true end
-		return "wait",finish and "กลับล็อบบี้" or "รอสรุปผล"
+		return Farm.leave(p,p.env)
 	end
 	if p.ended then return "wait","รอกลับล็อบบี้" end
 	if p.managed then
 		if not play.busy() then return "stop","Auto Play หยุดแล้ว" end
-		return "wait","Summer Hunt • เล่นอยู่",3
+		return "wait",(p.daily and "ด่านรายวัน" or "Summer Hunt").." • เล่นอยู่",3
 	end
-	if not p.summer and not Farm.inSummer(c) then return "wait","รอยืนยันด่าน Summer Hunt",3 end
+	if not here and not p.summer and not Farm.inSummer(c) then return "wait","รอยืนยันด่าน Summer Hunt",3 end
 	local snapshot=read()
 	if not snapshot or not snapshot.slots or not snapshot.targets or not next(snapshot.targets) then
 		return "wait","รอทีมในด่าน",3
 	end
 	local plan,kills=Farm.teamPlan(snapshot)
+	p.daily=here=="daily"
+	if p.daily then
+		local strong=snapshot.slots[4] or snapshot.slots[5] or snapshot.slots[6]
+		plan=strong and {0,0,0,6,6,6} or {6,6,6,6,6,6}
+	end
 	if not play.beginFarm(plan,settings.pct,stop) then return "wait","รอแผนที่และทีม",2 end
 	p.managed=true
-	return "wait",kills and "Summer Hunt • เก็บคิล" or "Summer Hunt • เก็บหอย",2
-end
-
-function Farm.lobby(c,p,cfg,read,now)
-	-- A visible human check suspends the queue timer. Never inspect the puzzle or submit it.
-	if c.ui("NotificationWindows.Popups.CaptchaWindow") then
-		p.review = true
-		return "wait","กรอก Captcha ในเกม",2
-	end
-	if p.review then
-		p.review = nil
-		p.joined = now()
-		return "wait","รอเกมยืนยันคิว",2
-	end
-	if p.joined then
-		if c.text(c.ui("MatchmakingUI.Frame.Map"))=="Summer Hunt" and c.ui("MatchmakingUI.Frame.Status") then
-			p.confirmedQueue=now()
-			return "wait","กำลังจับคู่ Summer Hunt",3
-		end
-		if p.confirmedQueue then
-			if now()-p.confirmedQueue>40 then return "stop","ตรวจสถานะคิว Summer Hunt" end
-			return "wait","รอเข้าด่าน Summer Hunt",3
-		end
-		if now()-p.joined>120 then return "stop","ตรวจสถานะคิว Summer Hunt" end
-		return "wait","รอเกมยืนยันคิว",3
-	end
-	local s=read()
-	local t=now()
-	if p.receipt then return Farm.settle(p,s,t) end
-	local kind,unit,stat=Farm.choose(cfg,s,p.batch)
-	if kind=="waiting" then return "wait","รอข้อมูลยอดและเกรด",3 end
-	if kind=="all" or kind=="one" then
-		if Farm.atCat(c) and c.ui("NotificationWindows.Popups.MatchmakingPromptAuto") then
-			if not Farm.closeMode(c) then return "stop","ปิด Select Mode ก่อนสุ่ม" end
-			return "wait","ปิดหน้าต่าง Summer Hunt"
-		end
-		local state,label=Farm.pick(c,p.picker,unit,t)
-		if state~="ready" then return state,label end
-		return Farm.roll(p,c,cfg,s,kind,unit,stat,read,now)
-	end
-	if kind=="done" then return "stop","ถึงเกรดทุกตัวแล้ว" end
-	if kind=="empty" then return "stop","ไม่พบยูนิตในรายการ" end
-	if kind=="goal" then return "stop","เก็บ Pearls ครบแล้ว" end
-	if kind=="team" then return "stop","ใส่ยูนิตเป้าหมายช่อง 1–3" end
-	if kind~="farm" then return "stop","ตรวจคอนฟิก" end
-	if p.picker.id then
-		if c.ui("StatReroll.grid") and p.picker.phase=="picked" then
-			if not c.key("K") then return "stop","ปิดหน้าสุ่มก่อนเข้าด่าน" end
-			p.picker.phase="closing"
-			return "wait","ปิดหน้าสุ่ม"
-		end
-		if p.picker.phase=="closing" and c.ui("collection.grid") and not c.ui("collection.grid.Bottom.CancelSlot.Cancel") then
-			if not c.key("K") then return "stop","ตรวจหน้าเลือกยูนิต" end
-		end
-		p.picker={}
-	end
-	if c.ui("StatReroll.grid") or c.ui("collection.grid") or c.ui("Dialogue.Frame") then
-		return "wait","รอปิดหน้าต่างเกม",2
-	end
-	local portal=c.portal()
-	local door=portal and portal:FindFirstChild("Door")
-	local button=Farm.queueButton(c,door,p.character)
-	if button then
-		if not c.click(button,function()
-			return portal==c.portal() and Farm.queueButton(c,door,p.character)==button
-		end) then return "stop","ตรวจปุ่ม Find Match" end
-		p.joined=now()
-		return "wait","กด Find Match แล้ว",1
-	end
-	if Farm.atGate(c,p.character) then
-		p.gateWait=p.gateWait or t
-		if t-p.gateWait>12 then return "stop","ไม่พบปุ่ม Find Match" end
-		return "wait","รอปุ่ม Find Match",2
-	end
-	p.gateWait=nil
-	return "travel","Summer Hunt"
+	return "wait",p.daily and "ด่านรายวัน" or kills and "Summer Hunt • เก็บคิล" or "Summer Hunt • เก็บหอย",2
 end
 
 -- A one-use, same-player handoff for the normal loader after a place change.
 -- Only non-sensitive farm preferences are carried. Never launch code on teleport.
 do
 	local key="JokerHubFarm13"
-	local lobby,stage=8304191830,8349889591
+	local lobby=8304191830
 	function Farm.pack(player,job,dest,now)
 		if not job or not job.cfg or not job.cfg.on or not job.cfg.autoStart then return end
-		if not ((dest==stage and job.joined and not job.review) or (dest==lobby and job.managed and job.ended)) then return end
+		if not ((type(dest)=="number" and dest>0 and dest~=lobby and job.joined and not job.review) or (dest==lobby and job.managed and job.ended)) then return end
 		local cfg=job.cfg
+		local tiers={}
+		for n in pairs(cfg.tiers or {}) do table.insert(tiers,n) end
 		return {owner=tostring(player.UserId),to=dest,time=now,settings={
 			["Farm Stat Mode"]=true,["Auto Farm Stat"]=true,["Units"]=table.clone(cfg.units),
 			["Roll At Cubes"]=cfg.rollAt,["Stop At Rank"]=cfg.rank,["Place At Path"]=cfg.pct,
-			["Farm Pearls To"]=cfg.farmTo,["Use Perfect Stat Cube"]=cfg.perfect==true}}
+			["Farm Pearls To"]=cfg.farmTo,["Use Perfect Stat Cube"]=cfg.perfect==true,
+			["Auto Sell Summons"]=cfg.sell==true,["Claim Rewards"]=cfg.claim==true,["Equip Best Charm"]=cfg.equip==true,
+			["Daily Challenge"]=cfg.daily==true,["Delete Charm Tiers"]=tiers}}
 	end
 	function Farm.unpack(player,place,now,record,original)
 		if original.source~="–" or original.issue or type(record)~="table" or record.owner~=tostring(player.UserId) then return original end
-		if record.to~=place or (place~=stage and place~=lobby) or type(record.time)~="number" or now<record.time or now-record.time>180 then return original end
+		if record.to~=place or type(record.time)~="number" or now<record.time or now-record.time>180 then return original end
 		local cfg=Farm.read({Config=record.settings})
 		if not cfg.on or not cfg.autoStart or cfg.issue then return original end
 		cfg.source="ต่อจากด่านก่อน"
@@ -3837,7 +3430,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			local ok,state,label,waitFor=pcall(function()
 				if p.controls.ui("HolidayRewards") then return "wait","รอปิดปฏิทิน",3 end
 				if game.PlaceId==8304191830 then
-					return Farm.lobby(p.controls,p,p.cfg,p.read,os.clock)
+					return Farm.work(p.controls,p,p.cfg,p.env)
 				end
 				return Farm.stage(p.controls,p,play,p.cfg,p.read,stopFromBadge)
 			end)
@@ -3846,24 +3439,6 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 				stop(ok and label or "หยุด • ตรวจข้อมูลเกม")
 				refresh()
 				return
-			end
-			if state=="travel" then
-				if p.route.destination==label then
-					stop("จุดหมายเปลี่ยน • หยุดวาร์ป")
-					refresh()
-					return
-				end
-				p.route.destination=label
-				say("วาร์ปไป "..label)
-				local good,arrived,note=pcall(Farm.travel,player,p.controls,p.route,label,p.valid)
-				if session~=p then return end
-				if not good or not arrived then
-					stop(good and note or "ตรวจจุดวาร์ป")
-					refresh()
-					return
-				end
-				label=note
-				waitFor=.85
 			end
 			say(label or "รอข้อมูล")
 			schedule(p,waitFor or 1.1)
@@ -3875,7 +3450,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		if game.GameId~=3183403065 then say("รอเข้า Anime Adventures") return false end
 		if manual.busy then say("รอวาร์ปเสร็จก่อน") return false end
 		if driver.running or play.busy() then say("หยุด Auto Play ก่อน") return false end
-		local p={cfg=cfg,character=player.Character,batch={kept={}},picker={},route={}}
+		local p={cfg=cfg,character=player.Character,batch={kept={}}}
 		function p.valid()
 			return session==p and gui.Parent==root and farm.cfg==cfg and minimized() and p.character and player.Character==p.character
 				and not input:GetFocusedTextBox() and not game:GetService("GuiService").MenuIsOpen
@@ -3885,7 +3460,8 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			local s=Farm.observe(player,cfg,true)
 			if p.valid() then return s end
 		end
-		p.controls=Farm.controls(player,root,gui,input,p.valid)
+		p.controls=Farm.controls(player,root)
+		p.env=Farm.link(player,p)
 		session=p
 		driver.running=true
 		badge()
@@ -3908,7 +3484,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			return manual.nonce==nonce and gui.Parent==root and not driver.running and not minimized()
 				and not input:GetFocusedTextBox() and not game:GetService("GuiService").MenuIsOpen
 		end
-		local c=Farm.controls(player,root,gui,input,valid)
+		local c=Farm.controls(player,root)
 		manual.busy=true
 		say("วาร์ปไป "..destination)
 		refresh()
@@ -3932,6 +3508,509 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 	end) end
 	gui:SetAttribute("FarmRunning",false)
 	return driver
+end
+
+-- Farm Stat in the lobby: one confirmed game command at a time, no mouse, menus or walking.
+do
+	local statKeys={"potency_stat","speed_stat","range_stat"}
+	local statNames={"Attack","Cooldown","Range"}
+	local summerKey,dailyKey="summer2_event","__DAILY_CHALLENGE"
+	local banner="Summer2026"
+	local triesKey="JokerHubDaily18"
+
+	local function count(v) return type(v)=="number" and v or tonumber(v) or 0 end
+	local function grades(unit)
+		local g=unit.grades or {}
+		return tostring(g[1] or "?").." / "..tostring(g[2] or "?").." / "..tostring(g[3] or "?")
+	end
+	local function today(env) return math.floor(env.time()/86400) end
+	local function comma(n)
+		local s=tostring(math.floor(n))
+		repeat local k s,k=s:gsub("^(%d+)(%d%d%d)","%1,%2") until k==0
+		return s
+	end
+	local function await(env,limit,check)
+		local stop=env.clock()+limit
+		repeat
+			if check() then return true end
+			env.wait(.3)
+		until env.clock()>=stop or not env.valid()
+		return check()==true
+	end
+	local function failed(p,key)
+		p.fails[key]=(p.fails[key] or 0)+1
+		return p.fails[key]
+	end
+	local function usable(p,key) return (p.fails[key] or 0)<3 end
+
+	-- Live game links. Tests replace this whole table.
+	function Farm.link(player,p)
+		local env={clock=os.clock,time=os.time,wait=task.wait,valid=p.valid,read=p.read}
+		function env.invoke(name,...)
+			local folder=game:GetService("ReplicatedStorage"):FindFirstChild("endpoints")
+			folder=folder and folder:FindFirstChild("client_to_server")
+			local remote=folder and folder:FindFirstChild(name)
+			if not remote or not p.valid() then return false,"missing" end
+			local args=table.pack(...)
+			local reply
+			task.spawn(function() reply={pcall(remote.InvokeServer,remote,table.unpack(args,1,args.n))} end)
+			local limit=os.clock()+10
+			while not reply and os.clock()<limit do task.wait(.05) end
+			if not reply then return false,"timeout" end
+			if not reply[1] then return false,"error" end
+			return reply[2],reply[3]
+		end
+		function env.data()
+			local ok,data=pcall(function()
+				local src=game:GetService("ReplicatedStorage").src
+				local lib=require(src.Loader)
+				local own=lib.load_client_service(script,"GUIService").session
+				if own.player~=player then return end
+				local sale=src.Data:FindFirstChild("ItemsForSaleEvent",true)
+				local function load(kind,name)
+					local good,value=pcall(lib[kind],script,name)
+					return good and type(value)=="table" and value or nil
+				end
+				return {own=own,units=require(src.Data.Units),items=require(src.Data.Items),sale=sale and require(sale) or {},
+					quests=load("load_core_service","QuestClassesCore"),levels=load("load_core_service","LevelServiceCore"),
+					settings=load("load_data","GameplaySettings"),passes=load("load_data","BattlePass"),
+					levelRewards=load("load_data","PlayerLevelRewards")}
+			end)
+			return ok and data or nil
+		end
+		function env.level()
+			local stats=player:FindFirstChild("_stats")
+			local xp=stats and stats:FindFirstChild("player_xp")
+			return xp and xp.Value
+		end
+		function env.setting(id)
+			local folder=player:FindFirstChild("_settings")
+			local value=folder and folder:FindFirstChild(id)
+			if value and value:IsA("BoolValue") then return value.Value end
+		end
+		function env.saved(value)
+			local ok,old=pcall(function()
+				local travel=game:GetService("TeleportService")
+				if value then travel:SetTeleportSetting(triesKey,value) return value end
+				return travel:GetTeleportSetting(triesKey)
+			end)
+			return ok and type(old)=="table" and old or {}
+		end
+		function env.tell(text) Farm.notify(player,text) end
+		return env
+	end
+
+	-- The address stays in the user's own Config and is only ever sent to Discord.
+	function Farm.notify(player,text)
+		local url,ping=Farm.hook()
+		local send=request
+		if not url or type(send)~="function" then return end
+		task.spawn(pcall,function()
+			local data={username="Joker Hub",embeds={{title="ไก่ตัน",color=16752990,description=text.."\n||"..player.Name.."||"}},
+				content=ping and "<@"..ping..">" or nil,allowed_mentions={users=ping and {ping} or nil,parse=not ping and {} or nil}}
+			local body=game:GetService("HttpService"):JSONEncode(data)
+			send({Url=url,Method="POST",Headers={["Content-Type"]="application/json"},Body=body})
+		end)
+	end
+
+	local function have(data,id)
+		local ok,n=pcall(data.own.inventory.get_number_of_owned_item,data.own.inventory,id)
+		return ok and count(n) or 0
+	end
+	local function ordered(targets,better)
+		local list={}
+		for _,unit in pairs(targets) do table.insert(list,unit) end
+		table.sort(list,function(a,b)
+			local x,y=better(a),better(b)
+			if x~=y then return x>y end
+			return a.id<b.id
+		end)
+		return list
+	end
+	local function score(unit)
+		local total=0
+		for i=1,3 do total+=Farm.grade(unit.grades and unit.grades[i]) or 0 end
+		return total
+	end
+	local function kills(unit) return unit.kills end
+	local function needsKills(unit) return not unit.evolved and unit.kills<unit.goal end
+
+	function Farm.evolve(p,env,s,data)
+		for _,unit in ipairs(ordered(s.targets,kills)) do
+			if not unit.evolved and unit.kills>=unit.goal and usable(p,"evolve"..unit.id) then
+				local info=data.units[unit.base]
+				local owned=data.own.collection.collection_profile_data.owned_units[unit.id]
+				local form=info and info.evolve and (owned and owned.shiny and info.evolve.shiny or info.evolve.normal)
+				if type(form)~="table" then failed(p,"evolve"..unit.id) continue end
+				local buy,short
+				for _,need in pairs(form.item_requirement or {}) do
+					local missing=(tonumber(need.amount) or 1)-have(data,need.item_id)
+					if missing>0 then
+						for key,offer in pairs(data.sale) do
+							if type(offer)=="table" and offer.item_id==need.item_id and type(offer.resource_cost)=="table" and offer.resource_cost.id=="SummerPearls" then
+								buy={key=key,item=need.item_id,amount=missing,price=count(offer.resource_cost.amount)*missing}
+							end
+						end
+						if not buy or buy.item~=need.item_id then short="ขาด "..tostring(need.item_id) break end
+						if buy.price<=0 or s.pearls<buy.price then short="รอ "..comma(buy.price).." Pearls" break end
+					end
+				end
+				if short then p.evolveNote=unit.name.." คิลครบ • "..short continue end
+				if buy then
+					local before=have(data,buy.item)
+					env.invoke("buy_item_generic",buy.key,"event","event_shop",tostring(buy.amount))
+					if await(env,5,function() return have(data,buy.item)>before end) then return "wait","ซื้อของอีโว "..unit.name end
+				else
+					env.invoke("evolve_unit",unit.id)
+					local now
+					await(env,7,function()
+						now=env.read()
+						now=now and now.targets and now.targets[unit.id]
+						return now and now.evolved
+					end)
+					if now and now.evolved then
+						p.afterEvolve=true
+						env.tell("✨ อีโว "..unit.name.." → "..now.name)
+						return "wait","อีโว "..unit.name.." แล้ว"
+					end
+				end
+				failed(p,"evolve"..unit.id)
+				return "wait","อีโว "..unit.name.." ไม่สำเร็จ"
+			end
+		end
+	end
+
+	-- One cube at a time. The next roll waits for the debit and the new stats of this exact unit.
+	function Farm.reroll(p,env,cfg,s,kind,unit,stat)
+		local name=kind=="all" and "reroll_base_stats_all" or "reroll_base_stats_specific"
+		local fresh=env.read()
+		local target=fresh and fresh.targets and fresh.targets[unit.id]
+		if not target or target.state~="below" or target.signature~=unit.signature or fresh[kind]~=s[kind] or fresh[kind]<1 then
+			return "wait","ตรวจเกรดอีกครั้ง"
+		end
+		if kind=="one" and not cfg.perfect then return "stop","ตรวจคอนฟิก" end
+		local result
+		local function send(...)
+			env.invoke(name,...)
+			return await(env,7,function()
+				result=env.read()
+				local now=result and result.targets and result.targets[unit.id]
+				return now and type(result[kind])=="number" and result[kind]<fresh[kind] and now.signature and now.signature~=unit.signature and now.state~="unknown"
+			end)
+		end
+		local done
+		if kind=="all" then done=send(unit.id)
+		else
+			done=send(unit.id,statKeys[stat])
+			if not done and result and result.one==fresh.one then done=send(unit.id,statNames[stat]) end
+		end
+		if not done then
+			if result and type(result[kind])=="number" and result[kind]<fresh[kind] then return "stop","ใช้ Cube แล้วแต่อ่านเกรดใหม่ไม่ได้" end
+			if failed(p,"roll")>=3 then return "stop","เกมไม่รับคำสั่งสุ่มสแตท" end
+			return "wait","ลองสุ่มใหม่"
+		end
+		p.fails.roll=0
+		p.rolls=(p.rolls or 0)+1
+		local now=result.targets[unit.id]
+		local reached=grades(now)
+		if now.state=="done" then
+			p.batch.kept[unit.id]=true
+			env.tell("🏆 "..unit.name.." ได้เกรดแล้ว: "..reached)
+			return "wait",unit.name.." ได้ "..reached
+		end
+		return "wait","สุ่ม "..unit.name.." • "..reached
+	end
+
+	function Farm.killTeam(p,s)
+		local team,used,types={},{},{}
+		local list=ordered(s.targets,kills)
+		for pass=1,2 do
+			for _,unit in ipairs(list) do
+				if #team<3 and needsKills(unit) and not used[unit.id] and usable(p,"equip"..unit.id) and (pass==2 or not types[unit.base]) then
+					used[unit.id],types[unit.base]=true,true
+					table.insert(team,unit)
+				end
+			end
+		end
+		return team,types
+	end
+	local function equip(p,env,unit,slot)
+		env.invoke("equip_unit",unit.id,tostring(slot))
+		local ok=await(env,4,function()
+			local now=env.read()
+			now=now and now.slots and now.slots[slot]
+			return now~=nil and now.id==unit.id
+		end)
+		if not ok then failed(p,"equip"..unit.id) end
+		return "wait",(ok and "ใส่ " or "ใส่ไม่ได้ • ")..unit.name.." ช่อง "..slot
+	end
+	function Farm.arrange(p,env,s,team)
+		local keep={}
+		for _,unit in ipairs(team) do keep[unit.id]=true end
+		for _,unit in ipairs(team) do
+			if not (unit.slot and unit.slot<=3) then
+				for slot=1,3 do
+					if not (s.slots[slot] and keep[s.slots[slot].id]) then return equip(p,env,unit,slot) end
+				end
+			end
+		end
+		-- Slots 4 to 6 farm Pearls: best evolved targets, different ones first. Any other unit stays when none is left.
+		local side,used,types={},{},{}
+		local list=ordered(s.targets,score)
+		for pass=1,2 do
+			for _,unit in ipairs(list) do
+				if #side<3 and unit.evolved and not used[unit.id] and not (unit.slot and unit.slot<=3) and usable(p,"equip"..unit.id) and (pass==2 or not types[unit.base]) then
+					used[unit.id],types[unit.base]=true,true
+					table.insert(side,unit)
+				end
+			end
+		end
+		for _,unit in ipairs(side) do
+			if not (unit.slot and unit.slot>=4) then
+				for slot=4,6 do
+					if not (s.slots[slot] and used[s.slots[slot].id]) then return equip(p,env,unit,slot) end
+				end
+			end
+		end
+	end
+
+	function Farm.summon(p,env,cfg,s,types)
+		local distinct=0
+		for _ in pairs(types) do distinct+=1 end
+		local wanted=math.min(3,#cfg.units)
+		if distinct>=wanted then p.summoning,p.afterEvolve=false,false return end
+		if p.evolveNote or env.clock()<(p.summonPause or 0) then return end
+		if s.pearls>=cfg.farmTo or p.afterEvolve then p.summoning=true end
+		p.afterEvolve=false
+		if not p.summoning then return end
+		if s.pearls<150 then p.summoning=false return end
+		if cfg.sell and not p.sellReady then
+			p.sellReady=true
+			for _,id in ipairs({"autosell_rare","autosell_epic","autosell_legendary"}) do
+				if env.setting(id)==false then env.invoke("toggle_setting",id,true) env.wait(.3) end
+			end
+		end
+		local ten=s.pearls>=1500
+		env.invoke("buy_from_banner",banner,ten and "gems10" or "gems")
+		local now
+		if await(env,6,function() now=env.read() return now and type(now.pearls)=="number" and now.pearls<s.pearls end) then
+			p.fails.summon=0
+			p.pulls=(p.pulls or 0)+(ten and 10 or 1)
+			return "wait","เปิดตู้ Summer "..p.pulls.." ครั้ง • "..comma(now.pearls).." Pearls"
+		end
+		if failed(p,"summon")>=3 then
+			p.fails.summon,p.summoning,p.summonPause=0,false,env.clock()+600
+			return "wait","เปิดตู้ไม่ได้ • ตรวจช่องเก็บของ พัก 10 นาที"
+		end
+		return "wait","ลองเปิดตู้ใหม่"
+	end
+
+	function Farm.charmPlan(cfg,data)
+		local bag=data.own.inventory.inventory_profile_data
+		local best,current
+		local list={}
+		for _,entry in pairs(type(bag)=="table" and bag.unique_items or {}) do
+			local info=type(entry)=="table" and type(entry.uuid)=="string" and data.items[entry.item_id]
+			if type(info)=="table" and info.item_group=="Charms" then
+				local extra=type(entry._unique_item_data)=="table" and entry._unique_item_data._unique_charm_data
+				extra=type(extra)=="table" and extra or {}
+				local row={id=entry.uuid,tier=count(info.tier),on=extra._e~=nil,reward=0,other=0,locked=false}
+				for _,bonus in pairs(type(extra._d)=="table" and extra._d or {}) do
+					if type(bonus)=="table" then
+						local key=bonus._t=="reward_mul" and "reward" or "other"
+						row[key]+=count(bonus._d)
+					end
+				end
+				for k,v in pairs(entry) do
+					k=tostring(k):lower()
+					if v and (k:find("lock",1,true) or k:find("fav",1,true)) then row.locked=true end
+				end
+				table.insert(list,row)
+				if row.on then current=row end
+				if not best or row.reward>best.reward or row.reward==best.reward and (row.tier>best.tier or row.tier==best.tier and row.other>best.other) then best=row end
+			end
+		end
+		local equipId
+		if cfg.equip and best and best~=current and (not current or best.reward~=current.reward or best.tier~=current.tier or best.other~=current.other) then equipId=best.id end
+		local drop={}
+		for _,row in ipairs(list) do
+			if cfg.tiers[row.tier] and not row.on and not row.locked and row~=best and #drop<50 then table.insert(drop,row.id) end
+		end
+		return equipId,drop
+	end
+	function Farm.charms(p,env,cfg,data)
+		if p.charmsDone then return end
+		local id,drop=Farm.charmPlan(cfg,data)
+		if id and usable(p,"charm") then
+			env.invoke("use_unique_item",id)
+			await(env,4,function() return Farm.charmPlan(cfg,data)~=id end)
+			failed(p,"charm")
+			return "wait","ใส่ Charm ที่ดีที่สุด"
+		end
+		if #drop>0 and usable(p,"charmDrop") then
+			failed(p,"charmDrop")
+			env.invoke("delete_unique_items",drop)
+			await(env,4,function() local _,left=Farm.charmPlan(cfg,data) return #left<#drop end)
+			return "wait","ลบ Charm "..#drop.." ชิ้น"
+		end
+		p.charmsDone=true
+	end
+
+	function Farm.claims(p,env,cfg,data)
+		if not cfg.claim or p.claimsDone then return end
+		p.claimsDone=true
+		local own,total=data.own,0
+		local profile=own.profile_data
+		if type(profile)~="table" then return end
+		local function claim(...) env.invoke(...) total+=1 env.wait(.6) end
+		pcall(function()
+			local quests={}
+			for _,quest in pairs(own.quest_handler.quest_profile_data.quests) do
+				local ok,ready=pcall(data.quests.is_quest_complete,own,quest)
+				if ok and ready and type(quest.uuid)=="string" and not quest.quest_info.block_button_completion then table.insert(quests,quest.uuid) end
+			end
+			for _,id in ipairs(quests) do claim("redeem_quest",id) end
+		end)
+		pcall(function()
+			local id=data.settings.CURRENT_BATTLEPASS
+			local pass,state=data.passes[id],profile.battlepass_data[id]
+			local normal,premium=state.claimed_tiers.normal or {},state.claimed_tiers.premium or {}
+			for i=1,pass.total_tiers do
+				local key=tostring(i)
+				local tier=pass.tiers[key]
+				if tier and env.time()>=count(tier._unlock_time) and count(state.xp)>=(tonumber(tier.xp_required) or math.huge)
+					and (not normal[key] or state.has_premium and not premium[key]) then
+					claim("claim_battlepass_rewards")
+					break
+				end
+			end
+		end)
+		pcall(function()
+			local last=tonumber(profile.last_daily_reward_claimed_time)
+			if not last or env.time()-last>=(tonumber(data.settings.DAILY_REWARD_WAIT) or 86400) then claim("claim_daily_reward") end
+		end)
+		pcall(function()
+			local level=data.levels.calculate_level(own.player,env.level())
+			local claimed=profile.level_rewards_claimed or {}
+			for _,row in pairs(data.levelRewards) do
+				if type(row)=="table" and row.level and not claimed[row.level] and level>=row.level then claim("claim_player_level_rewards",row.level) end
+			end
+		end)
+		if total>0 then return "wait","รับรางวัล "..total.." รายการ" end
+	end
+
+	-- Twice a day at most, also across teleports.
+	function Farm.dailyReady(p,env,cfg,data)
+		if not cfg.daily or p.dailyOff then return false end
+		local done=type(data.own.profile_data)=="table" and data.own.profile_data.last_completed_daily_challenge_uuid
+		local saved=env.saved()
+		if tostring(done)==tostring(today(env)) or saved.day==today(env) and count(saved.tries)>=2 then p.dailyOff=true return false end
+		local info=env.invoke("get_daily_challenge")
+		if type(info)~="table" or not info.current_uuid then
+			-- The lobby may still be loading it. Ask three times before skipping.
+			p.dailyAsks=(p.dailyAsks or 0)+1
+			if p.dailyAsks<3 then return nil end
+			p.dailyOff=true
+			return false
+		end
+		if tostring(info.current_uuid)==tostring(done) then p.dailyOff=true return false end
+		return true
+	end
+
+	local function queueShown(c)
+		return c.ui("MatchmakingUI.Frame.Status")~=nil
+	end
+	function Farm.queue(c,p,env)
+		local now=env.clock()
+		local label=p.queue==dailyKey and "ด่านรายวัน" or "Summer Hunt"
+		if queueShown(c) then
+			p.seen=now
+			p.misses=0
+			return "wait","กำลังจับคู่ "..label,3
+		end
+		-- After a match is found the queue window closes and the teleport follows.
+		if now-(p.seen or p.joined)<(p.seen and 40 or 14) then return "wait","รอเข้าด่าน "..label,2 end
+		p.joined,p.seen=nil,nil
+		p.misses=(p.misses or 0)+1
+		if p.queue==dailyKey and p.misses>=2 then p.dailyOff,p.misses=true,0 return "wait","ข้ามด่านรายวัน" end
+		if p.misses>=4 then return "stop","เข้าคิว "..label.." ไม่ได้" end
+		return "wait","ลองเข้าคิวใหม่"
+	end
+	function Farm.enter(p,env,key)
+		if env.clock()<(p.queueAt or 0) then return "wait","รอคูลดาวน์คิว",3 end
+		p.queue,p.joined,p.seen=key,env.clock(),nil
+		p.queueAt=env.clock()+12
+		if key==dailyKey then
+			local saved=env.saved()
+			env.saved({day=today(env),tries=(saved.day==today(env) and count(saved.tries) or 0)+1})
+		end
+		local ok,reply=env.invoke("request_matchmaking",key)
+		local said=ok==false and type(reply)=="string" and reply:lower() or ""
+		if said:find("%f[%w]bann?e?d?%f[%W]") or said:find("restrict",1,true) or said:find("suspend",1,true) or said:find("locked out",1,true) then
+			p.joined=nil
+			return "stop","เกมไม่ให้เข้าคิว • ดูข้อความในเกม"
+		end
+		if said:find("wait",1,true) or said:find("cooldown",1,true) or said:find("too fast",1,true) then
+			p.joined=nil
+			p.queueAt=env.clock()+math.clamp(tonumber(said:match("(%d+)%s*s")) or tonumber(said:match("%d+")) or 15,3,120)+1
+			return "wait","รอคูลดาวน์คิว",3
+		end
+		return "wait",key==dailyKey and "เข้าคิวด่านรายวัน" or "เข้าคิว Summer Hunt",2
+	end
+
+	function Farm.work(c,p,cfg,env)
+		p.fails=p.fails or {}
+		if p.review then
+			p.review=nil
+			if p.joined then p.joined=env.clock() end
+		end
+		if p.joined then return Farm.queue(c,p,env) end
+		local s=env.read()
+		local data=s and env.data()
+		if not data or not s.targets or not s.slots or type(s.pearls)~="number" or type(s.all)~="number" or type(s.one)~="number" then
+			return "wait","รอข้อมูลยอดและเกรด",3
+		end
+		p.evolveNote=nil
+		local state,label=Farm.evolve(p,env,s,data)
+		if state then return state,label end
+		local kind,unit,stat=Farm.choose(cfg,s,p.batch)
+		if kind=="waiting" then
+			p.blank=(p.blank or 0)+1
+			if p.blank<8 then return "wait","รอข้อมูลเกรด",3 end
+		else p.blank=0 end
+		if kind=="off" then return "stop","ตรวจคอนฟิก" end
+		if kind=="all" or kind=="one" then return Farm.reroll(p,env,cfg,s,kind,unit,stat) end
+		local team,types=Farm.killTeam(p,s)
+		state,label=Farm.arrange(p,env,s,team)
+		if state then return state,label end
+		state,label=Farm.summon(p,env,cfg,s,types)
+		if state then return state,label end
+		state,label=Farm.charms(p,env,cfg,data)
+		if state then return state,label end
+		state,label=Farm.claims(p,env,cfg,data)
+		if state then return state,label end
+		if not next(s.slots) then return "stop","ใส่ยูนิตในทีมก่อน" end
+		local daily=Farm.dailyReady(p,env,cfg,data)
+		if daily==nil then return "wait","รอข้อมูลด่านรายวัน",3 end
+		if daily then return Farm.enter(p,env,dailyKey) end
+		return Farm.enter(p,env,summerKey)
+	end
+
+	function Farm.levelHere()
+		local ok,id=pcall(function() return require(game:GetService("ReplicatedStorage").src.Loader).LevelData.id end)
+		return ok and (id==summerKey and "summer" or id==dailyKey and "daily") or nil
+	end
+	function Farm.leave(p,env)
+		local now=env.clock()
+		p.endAt=p.endAt or now
+		if now-p.endAt<6 then return "wait","จบด่านแล้ว • รอสรุปผล" end
+		if now<(p.leaveAt or 0) then return "wait","รอกลับล็อบบี้" end
+		if (p.leaves or 0)>=4 then return "stop","กลับล็อบบี้ไม่ได้" end
+		p.leaves=(p.leaves or 0)+1
+		p.leaveAt=now+15
+		env.invoke("teleport_back_to_lobby")
+		return "wait","กลับล็อบบี้"
+	end
 end
 
 -- Enemy lanes are ordered from the gate to the player's base.
@@ -4896,8 +4975,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v017")
-gui:SetAttribute("Build","213f6d142843")
+gui:SetAttribute("Version","v018")
+gui:SetAttribute("Build","5633a7380a2c")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
