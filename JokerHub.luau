@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v019",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v020",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -755,7 +755,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v019",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v020",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2045,7 +2045,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v019"
+	snapshot.reader="v020"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -3598,6 +3598,17 @@ do
 			end)
 			return ok and type(old)=="table" and old or {}
 		end
+		function env.notices()
+			local found={}
+			local screen=player:FindFirstChild("PlayerGui")
+			for _,name in ipairs({"MessageGui","NotificationWindows","NotificationHistory"}) do
+				local holder=screen and screen:FindFirstChild(name)
+				for _,label in ipairs(holder and holder:GetDescendants() or {}) do
+					if label:IsA("TextLabel") and #label.Text>20 then table.insert(found,label.Text) end
+				end
+			end
+			return found
+		end
 		function env.tell(text) Farm.notify(player,text) end
 		return env
 	end
@@ -3975,6 +3986,45 @@ do
 		return true
 	end
 
+	-- The game's own matchmaking penalty: read the time left, wait it out, then queue again.
+	function Farm.lockTime(text)
+		if type(text)~="string" then return end
+		local low=text:gsub("<[^>]*>",""):lower()
+		if not low:find("matchmaking",1,true) or not low:find("locked out",1,true) then return end
+		local d,h,m,s=low:match("(%d+):(%d+):(%d+):(%d+)")
+		if not d then d,h,m,s=0,low:match("(%d+):(%d+):(%d+)") end
+		if not h then h,m,s=0,low:match("(%d+):(%d+)") end
+		if not m then return end
+		return math.clamp(count(d)*86400+count(h)*3600+count(m)*60+count(s),0,7*86400)
+	end
+	local function lockNotices(env)
+		local found={}
+		for _,text in ipairs(env.notices and env.notices() or {}) do
+			local left=Farm.lockTime(text)
+			if left then found[text]=left end
+		end
+		return found
+	end
+	-- Only a notice that was not on screen before the request counts.
+	local function newLock(p,env)
+		local best
+		for text,left in pairs(lockNotices(env)) do
+			if not (p.oldNotices and p.oldNotices[text]) and (not best or left<best) then best=left end
+		end
+		return best
+	end
+	local function locked(p,env,left)
+		if p.queue==dailyKey and p.beforeDaily then env.saved(p.beforeDaily) end
+		p.beforeDaily,p.joined,p.seen,p.misses=nil,nil,nil,0
+		p.lockUntil=env.clock()+left+20
+		return Farm.lockWait(p,env)
+	end
+	function Farm.lockWait(p,env)
+		if not p.lockUntil then return end
+		local left=math.ceil(p.lockUntil-env.clock())
+		if left<=0 then p.lockUntil=nil return end
+		return "wait",string.format("แบนจับคู่ เหลือ %d:%02d:%02d",math.floor(left/3600),math.floor(left/60)%60,left%60),math.min(5,left)
+	end
 	local function queueShown(c)
 		return c.ui("MatchmakingUI.Frame.Status")~=nil
 	end
@@ -3983,9 +4033,11 @@ do
 		local label=p.queue==dailyKey and "ด่านรายวัน" or "Summer Hunt"
 		if queueShown(c) then
 			p.seen=now
-			p.misses=0
+			p.misses,p.beforeDaily=0,nil
 			return "wait","กำลังจับคู่ "..label,3
 		end
+		local left=newLock(p,env)
+		if left then return locked(p,env,left) end
 		-- After a match is found the queue window closes and the teleport follows.
 		if now-(p.seen or p.joined)<(p.seen and 40 or 14) then return "wait","รอเข้าด่าน "..label,2 end
 		p.joined,p.seen=nil,nil
@@ -4000,9 +4052,21 @@ do
 		p.queueAt=env.clock()+12
 		if key==dailyKey then
 			local saved=env.saved()
+			p.beforeDaily=table.clone(saved)
 			env.saved({day=today(env),tries=(saved.day==today(env) and count(saved.tries) or 0)+1})
 		end
+		p.oldNotices=lockNotices(env)
 		local ok,reply=env.invoke("request_matchmaking",key)
+		local left=ok==false and Farm.lockTime(reply)
+		if not left and env.notices then
+			local stop=env.clock()+1.5
+			repeat
+				left=newLock(p,env)
+				if left then break end
+				env.wait(.15)
+			until env.clock()>=stop or not env.valid()
+		end
+		if left then return locked(p,env,left) end
 		local said=ok==false and type(reply)=="string" and reply:lower() or ""
 		if said:find("%f[%w]bann?e?d?%f[%W]") or said:find("restrict",1,true) or said:find("suspend",1,true) or said:find("locked out",1,true) then
 			p.joined=nil
@@ -4023,6 +4087,10 @@ do
 			if p.joined then p.joined=env.clock() end
 		end
 		if p.joined then return Farm.queue(c,p,env) end
+		if p.lockUntil then
+			local state,label,delay=Farm.lockWait(p,env)
+			if state then return state,label,delay end
+		end
 		local s=env.read()
 		local data=s and env.data()
 		if not data or not s.targets or not s.slots or type(s.pearls)~="number" or type(s.all)~="number" or type(s.one)~="number" then
@@ -5035,8 +5103,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v019")
-gui:SetAttribute("Build","3cd2d770c7de")
+gui:SetAttribute("Version","v020")
+gui:SetAttribute("Build","2a8270074b11")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
