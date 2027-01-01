@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v012",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v013",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -744,7 +744,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v012",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v013",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2023,7 +2023,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v012"
+	snapshot.reader="v013"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -2819,7 +2819,7 @@ function Farm.observe(player,cfg,includeUnits)
 end
 
 function Farm.view(player,screen)
-	local state={cfg=Farm.config(),page=0}
+	local state={cfg=Farm.resume(player,Farm.config()),page=0}
 	local due,revision,busy,latest,last=0,0,false,{},nil
 	local function reset(cfg)
 		state.cfg=cfg
@@ -3154,7 +3154,8 @@ function Farm.controls(player,root,gui,input,valid)
 		local d=control()
 		local inset=game:GetService("GuiService"):GetGuiInset()
 		local point=p+(d.ScreenInsets==Enum.ScreenInsets.None and inset or Vector2.zero)
-		d:SendMousePosition(point)
+		local moved=pcall(function() d:SendMousePosition(point) end)
+		if not moved then return false,"covered" end
 		task.wait(.15)
 		if not valid() or not shown(n) or not n.Active or not n.Interactable or not inside(n,p) or (input:GetMouseLocation()-inset-p).Magnitude>6 then return false end
 		if guard and not guard() then return false end
@@ -3164,6 +3165,24 @@ function Farm.controls(player,root,gui,input,valid)
 		d:SendMouseButton(point,Enum.UserInputType.MouseButton1,false,0)
 		task.wait(.35)
 		return true
+	end
+	local function accessibleClick(n,guard)
+		local clicked,reason=click(n,guard)
+		if clicked or reason~="covered" or not valid() then return clicked end
+		local target=type(n)=="string" and ui(n) or n
+		local results=ui("ResultsUI")
+		local cards=ui("collection.grid.List.Outer.UnitFrames")
+		if not target or not ((results and target:IsDescendantOf(results)) or (cards and target:IsDescendantOf(cards))) then return false end
+		local chat=game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+		if not chat or not chat.Enabled then return false end
+		local ok,success=pcall(function()
+			chat.Enabled=false
+			task.wait(.35)
+			if not valid() or not shown(target) then return false end
+			return click(target,guard)
+		end)
+		chat.Enabled=true
+		return ok and success==true
 	end
 	local function uid(n)
 		if not n then return end
@@ -3183,8 +3202,15 @@ function Farm.controls(player,root,gui,input,valid)
 	end
 	local function card(list,id)
 		if not list then return end
+		local team=list:FindFirstChild("TeamRow")
+		if team and shown(team) then
+			for i=1,6 do
+				local n=path(team,tostring(i).."Slot."..tostring(i))
+				if n and n:IsA("GuiButton") and shown(n) and uid(n)==id then return n end
+			end
+		end
 		local target=list:FindFirstChild(id)
-		if target and target:IsA("GuiButton") and shown(target) then return target end
+		if target and target:IsA("GuiButton") and shown(target) and uid(target)==id then return target end
 		for _,v in ipairs(list:GetChildren()) do
 			if v:IsA("GuiButton") and shown(v) and uid(v)==id then return v end
 		end
@@ -3216,7 +3242,7 @@ function Farm.controls(player,root,gui,input,valid)
 			if label and label:IsA("TextLabel") and label.Text=="Summer Hunt" and v:FindFirstChild("Out") and v:FindFirstChild("Door") then return v end
 		end
 	end
-	obj.ui,obj.click,obj.text,obj.path,obj.match,obj.card,obj.shown=ui,click,text,path,match,card,shown
+	obj.ui,obj.click,obj.text,obj.path,obj.match,obj.card,obj.shown=ui,accessibleClick,text,path,match,card,shown
 	return obj
 end
 
@@ -3509,6 +3535,7 @@ function Farm.travel(player,c,route,name,valid)
 end
 
 function Farm.inSummer(c)
+	if c.text(c.ui("Loading.Info.Info.Description"))=="Summer Hunt" then return true end
 	for _,sub in ipairs({"Map","Level"}) do
 		local title=c.text(c.ui("Waves.HealthBar.LevelTitle."..sub)):lower()
 		if title:find("summer hunt",1,true) or title=="summer2_event" then return true end
@@ -3545,10 +3572,10 @@ end
 
 function Farm.resultButton(c,finish)
 	if not finish then
-		local area=c.ui("ResultsUI.Holder.Buttons.Next")
+		local area=c.ui("ResultsUI.Holder.Buttons.NextSlot.Next") or c.ui("ResultsUI.Holder.Buttons.Next")
 		return area and c.match(area,"next")
 	end
-	local area=c.ui("ResultsUI.Finished.Next")
+	local area=c.ui("ResultsUI.Finished.NextSlot.Next") or c.ui("ResultsUI.Finished.Next")
 	return area and c.match(area,"return to lobby")
 end
 
@@ -3574,7 +3601,7 @@ function Farm.stage(c,p,play,settings,read,stop)
 		if not play.busy() then return "stop","Auto Play หยุดแล้ว" end
 		return "wait","Summer Hunt • เล่นอยู่",3
 	end
-	if not Farm.inSummer(c) then return "wait","รอยืนยันด่าน Summer Hunt",3 end
+	if not p.summer and not Farm.inSummer(c) then return "wait","รอยืนยันด่าน Summer Hunt",3 end
 	local snapshot=read()
 	if not snapshot or not snapshot.slots or not snapshot.targets or not next(snapshot.targets) then
 		return "wait","รอทีมในด่าน",3
@@ -3586,9 +3613,27 @@ function Farm.stage(c,p,play,settings,read,stop)
 end
 
 function Farm.lobby(c,p,cfg,read,now)
+	-- A visible human check suspends the queue timer. Never inspect the puzzle or submit it.
+	if c.ui("NotificationWindows.Popups.CaptchaWindow") then
+		p.review = true
+		return "wait","กรอก Captcha ในเกม",2
+	end
+	if p.review then
+		p.review = nil
+		p.joined = now()
+		return "wait","รอเกมยืนยันคิว",2
+	end
 	if p.joined then
+		if c.text(c.ui("MatchmakingUI.Frame.Map"))=="Summer Hunt" and c.ui("MatchmakingUI.Frame.Status") then
+			p.confirmedQueue=now()
+			return "wait","กำลังจับคู่ Summer Hunt",3
+		end
+		if p.confirmedQueue then
+			if now()-p.confirmedQueue>40 then return "stop","ตรวจสถานะคิว Summer Hunt" end
+			return "wait","รอเข้าด่าน Summer Hunt",3
+		end
 		if now()-p.joined>120 then return "stop","ตรวจสถานะคิว Summer Hunt" end
-		return "wait","รอคู่ Summer Hunt",3
+		return "wait","รอเกมยืนยันคิว",3
 	end
 	local s=read()
 	local t=now()
@@ -3631,7 +3676,7 @@ function Farm.lobby(c,p,cfg,read,now)
 			return portal==c.portal() and Farm.queueButton(c,door,p.character)==button
 		end) then return "stop","ตรวจปุ่ม Find Match" end
 		p.joined=now()
-		return "wait","เข้าคิว Summer Hunt",3
+		return "wait","กด Find Match แล้ว",1
 	end
 	if Farm.atGate(c,p.character) then
 		p.gateWait=p.gateWait or t
@@ -3640,6 +3685,51 @@ function Farm.lobby(c,p,cfg,read,now)
 	end
 	p.gateWait=nil
 	return "travel","Summer Hunt"
+end
+
+-- A one-use, same-player handoff for the normal loader after a place change.
+-- Only non-sensitive farm preferences are carried. Never launch code on teleport.
+do
+	local key="JokerHubFarm13"
+	local lobby,stage=8304191830,8349889591
+	function Farm.pack(player,job,dest,now)
+		if not job or not job.cfg or not job.cfg.on or not job.cfg.autoStart then return end
+		if not ((dest==stage and job.joined and not job.review) or (dest==lobby and job.managed and job.ended)) then return end
+		local cfg=job.cfg
+		return {owner=tostring(player.UserId),to=dest,time=now,settings={
+			["Farm Stat Mode"]=true,["Auto Farm Stat"]=true,["Units"]=table.clone(cfg.units),
+			["Roll At Cubes"]=cfg.rollAt,["Stop At Rank"]=cfg.rank,["Place At Path"]=cfg.pct,
+			["Farm Pearls To"]=cfg.farmTo,["Use Perfect Stat Cube"]=cfg.perfect==true}}
+	end
+	function Farm.unpack(player,place,now,record,original)
+		if original.source~="–" or original.issue or type(record)~="table" or record.owner~=tostring(player.UserId) then return original end
+		if record.to~=place or (place~=stage and place~=lobby) or type(record.time)~="number" or now<record.time or now-record.time>180 then return original end
+		local cfg=Farm.read({Config=record.settings})
+		if not cfg.on or not cfg.autoStart or cfg.issue then return original end
+		cfg.source="ต่อจากด่านก่อน"
+		return cfg
+	end
+	function Farm.resume(player,original)
+		if game.GameId~=3183403065 then return original end
+		local ok,cfg=pcall(function()
+			local travel=game:GetService("TeleportService")
+			local record=travel:GetTeleportSetting(key)
+			if not record then return original end
+			travel:SetTeleportSetting(key,false)
+			return Farm.unpack(player,game.PlaceId,os.time(),record,original)
+		end)
+		if ok then return cfg end
+		return original
+	end
+	function Farm.transfer(player,job,state,dest)
+		if game.GameId~=3183403065 or not job then return end
+		if state==Enum.TeleportState.Started or state==Enum.TeleportState.WaitingForServer or state==Enum.TeleportState.InProgress then
+			local record=Farm.pack(player,job,dest,os.time())
+			if record then game:GetService("TeleportService"):SetTeleportSetting(key,record) end
+		elseif state==Enum.TeleportState.Failed then
+			game:GetService("TeleportService"):SetTeleportSetting(key,false)
+		end
+	end
 end
 
 function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
@@ -3696,9 +3786,16 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			job=nil
 			if session~=p then return end
 			if gui.Parent~=root or not minimized() then stop("พัก • เปิด HUB") return end
+			if game.PlaceId~=8304191830 and not p.summer and Farm.inSummer(p.controls) then p.summer=true end
 			if not p.character then p.character=player.Character end
 			if not p.character then say("รอตัวละคร") schedule(p,2) return end
 			if player.Character~=p.character then stop("เปลี่ยนตัวละคร • หยุดแล้ว") return end
+			if p.controls.ui("NotificationWindows.Popups.CaptchaWindow") then
+				p.review=true
+				say("กรอก Captcha ในเกม")
+				schedule(p,2)
+				return
+			end
 			if not p.valid() then say("พัก • รอปิดเมนูหรือช่องพิมพ์") schedule(p,2) return end
 			local ok,state,label,waitFor=pcall(function()
 				if p.controls.ui("HolidayRewards") then return "wait","รอปิดปฏิทิน",3 end
@@ -3790,6 +3887,9 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 	function driver.available()
 		return Farm.lobbyHere() or game.GameId~=3183403065 and Farm.warpPort(player,root)~=nil
 	end
+	if player.OnTeleport then listen(player.OnTeleport,function(state,dest)
+		pcall(Farm.transfer,player,session,state,dest)
+	end) end
 	if player.CharacterRemoving then listen(player.CharacterRemoving,function(ch)
 		if session and session.character==ch then stop("เปลี่ยนตัวละคร • หยุดแล้ว") end
 	end) end
@@ -4085,11 +4185,15 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		if v then return tonumber(v) end
 	end
 	local function money() return amount(path(root,"spawn_units","Lives","Frame","Resource","Money","text")) end
+	local function slotCard(folder,i)
+		local key=tostring(i)
+		return path(folder,key.."Slot",key) or path(folder,key)
+	end
 	local function team()
 		local folder=path(root,"spawn_units","Lives","Frame","Units")
 		local rows={}
 		for i=1,6 do
-			local card=path(folder,tostring(i))
+			local card=slotCard(folder,i)
 			local tag=path(card,"name")
 			local cost=amount(path(card,"Cost","text"))
 			if tag and visible(tag) and tag.Text~="" and cost and cost>=0 then
@@ -4396,7 +4500,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			return not b
 		end
 		if not clear() then return false end
-		device:SendMousePosition(pt)
+		if not pcall(function() device:SendMousePosition(pt) end) then return false end
 		task.wait(.16)
 		if not clear() or (input:GetMouseLocation()-p).Magnitude>4 then return false end
 		device:SendMouseButton(pt,Enum.UserInputType.MouseButton1,true,0)
@@ -4419,9 +4523,30 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		local tag=path(panel(),"Main","UnitName")
 		return tag and visible(tag) and tag.Text==name
 	end
+	-- When chat covers the close button, deselect on unoccupied ground.
+	local function clearSelection(id,name)
+		if not sameUnit(name) or placing() or not valid(id) then return end
+		local cam=workspace.CurrentCamera
+		local terrain=workspace:FindFirstChild("_terrain")
+		local road=workspace:FindFirstChild("_road")
+		local units=workspace:FindFirstChild("_UNITS")
+		for _,offset in ipairs({{.635,.56},{.43,.57},{.54,.4},{.65,.69},{.48,.7},{.57,.61}}) do
+			local p=cam.ViewportSize*Vector2.new(offset[1],offset[2])
+			local ray=cam:ViewportPointToRay(p.X,p.Y)
+			local hit=workspace:Raycast(ray.Origin,ray.Direction*500)
+			if not hit or not (terrain and hit.Instance:IsDescendantOf(terrain) or road and hit.Instance:IsDescendantOf(road)) then continue end
+			local occupied=false
+			if units then
+				for _,unit in ipairs(units:GetChildren()) do
+					if unit:IsA("Model") and (placementCenter(unit)-hit.Position).Magnitude<4 then occupied=true break end
+				end
+			end
+			if not occupied and sameUnit(name) and not placing() and point(id,p) then return end
+		end
+	end
 	local function dismiss(id)
 		if opened and sameUnit(opened) then
-			click(id,path(panel(),"Close"))
+			if not click(id,path(panel(),"Close")) then clearSelection(id,opened) end
 		end
 		if not visible(panel()) then opened=nil end
 	end
@@ -4442,7 +4567,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 			local card=team()[row.i]
 			local before=money()
 			if not card or card.name~=row.name or not before or before<card.cost then return end
-			local button=path(root,"spawn_units","Lives","Frame","Units",tostring(row.i))
+			local button=slotCard(path(root,"spawn_units","Lives","Frame","Units"),row.i)
 			if not click(id,button) then return end
 			if not placing() then task.wait(.25) end
 			if not placing() then return end
@@ -4578,6 +4703,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		end
 		if not match or levels[match.i]==0 then return end
 		if not paidUpgrade(id,match,balance) then
+			if play.cancelFarm then clearSelection(id,match.name) end
 			report("ช่อง "..match.i.." • ขั้น "..(match.level or "–"),"รอเงินหรือถึงระดับที่ตั้งไว้")
 		end
 		return true
@@ -4726,8 +4852,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v012")
-gui:SetAttribute("Build","208869360ac9")
+gui:SetAttribute("Version","v013")
+gui:SetAttribute("Build","f3ee2ccfeeb9")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
