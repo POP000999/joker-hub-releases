@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v018",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v019",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -755,7 +755,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v018",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v019",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2045,7 +2045,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v018"
+	snapshot.reader="v019"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -2699,6 +2699,7 @@ do
 			pct=number("placeatpath",95,1,100),rank=ranks[grade(map.stopatrank) or 11],
 			daily=yes(map.dailychallenge),claim=yes(map.claimrewards),
 			equip=yes(map.equipbestcharm),tiers={},sell=yes(map.autosellsummons),
+			cleanSkins=yes(map.deletesummerskins),keepMythic=number("keepmythicsummerskins",5,0,1000),
 			white=yes(map.whitescreen),url=endpoint(map.webhook)==true}
 		if map.stopatrank~=nil and not grade(map.stopatrank) then cfg.issue="ตรวจเกรดเป้าหมาย" end
 		if type(map.webhookping)=="string" then
@@ -3329,7 +3330,8 @@ do
 			["Roll At Cubes"]=cfg.rollAt,["Stop At Rank"]=cfg.rank,["Place At Path"]=cfg.pct,
 			["Farm Pearls To"]=cfg.farmTo,["Use Perfect Stat Cube"]=cfg.perfect==true,
 			["Auto Sell Summons"]=cfg.sell==true,["Claim Rewards"]=cfg.claim==true,["Equip Best Charm"]=cfg.equip==true,
-			["Daily Challenge"]=cfg.daily==true,["Delete Charm Tiers"]=tiers}}
+			["Daily Challenge"]=cfg.daily==true,["Delete Charm Tiers"]=tiers,
+			["Delete Summer Skins"]=cfg.cleanSkins==true,["Keep Mythic Summer Skins"]=cfg.keepMythic}}
 	end
 	function Farm.unpack(player,place,now,record,original)
 		if original.source~="–" or original.issue or type(record)~="table" or record.owner~=tostring(player.UserId) then return original end
@@ -3805,6 +3807,62 @@ do
 		return "wait","ลองเปิดตู้ใหม่"
 	end
 
+	-- Summer 2026 skins only, by the game's own set tag. Mythic keeps the oldest few; anything locked,
+	-- worn, customised or of another rarity stays.
+	local skinSet="summer2"
+	local plainSkins={Rare=true,Epic=true,Legendary=true}
+	function Farm.skinPlan(cfg,data)
+		local bag=data.own.inventory.inventory_profile_data
+		local caps=type(bag)=="table" and bag.item_group_capacities
+		local room=type(caps)=="table" and tonumber(caps.Skins or caps.skins) or type(bag)=="table" and tonumber(bag.capacity)
+		local total,drop,mythic=0,{},{}
+		for _,entry in pairs(type(bag)=="table" and bag.unique_items or {}) do
+			local info=type(entry)=="table" and type(entry.uuid)=="string" and data.items[entry.item_id]
+			if type(info)=="table" and info.item_group=="Skins" then
+				total+=1
+				if info._skin_set==skinSet then
+					local extra=entry._unique_item_data
+					local special=extra~=nil and (type(extra)~="table" or next(extra)~=nil)
+					for k,v in pairs(entry) do
+						k=tostring(k):lower()
+						if v and (k:find("lock",1,true) or k:find("fav",1,true) or k:find("equip",1,true)) then special=true end
+					end
+					if info.rarity=="Mythic" then
+						table.insert(mythic,{id=entry.uuid,special=special,made=count(entry._creation_time)})
+					elseif plainSkins[info.rarity] and not special then table.insert(drop,entry.uuid) end
+				end
+			end
+		end
+		table.sort(mythic,function(a,b)
+			if a.special~=b.special then return a.special end
+			if a.made~=b.made then return a.made<b.made end
+			return a.id<b.id
+		end)
+		for i,row in ipairs(mythic) do
+			if i>cfg.keepMythic and not row.special then table.insert(drop,row.id) end
+		end
+		return drop,total,room
+	end
+	function Farm.cleanSkins(p,env,cfg,data)
+		if not cfg.cleanSkins or not usable(p,"skins") then return end
+		local drop,total,room=Farm.skinPlan(cfg,data)
+		-- Near full: another ten pulls would not fit. Once started, finish the list.
+		if #drop==0 then p.cleaning=false return end
+		if not p.cleaning and not (room and total+10>room) then return end
+		p.cleaning=true
+		local batch=table.move(drop,1,math.min(#drop,25),1,{})
+		env.invoke("delete_unique_items",batch)
+		local left=#drop
+		await(env,6,function() left=#Farm.skinPlan(cfg,data) return left<=#drop-#batch end)
+		if left>=#drop then
+			failed(p,"skins")
+			return "wait","ลบสกินไม่สำเร็จ"
+		end
+		p.fails.skins=0
+		p.fails.summon,p.summonPause=0,nil
+		return "wait","ลบสกินซัมเมอร์ "..(#drop-left).." ชิ้น • เหลือ "..left
+	end
+
 	function Farm.charmPlan(cfg,data)
 		local bag=data.own.inventory.inventory_profile_data
 		local best,current
@@ -3982,6 +4040,8 @@ do
 		if kind=="all" or kind=="one" then return Farm.reroll(p,env,cfg,s,kind,unit,stat) end
 		local team,types=Farm.killTeam(p,s)
 		state,label=Farm.arrange(p,env,s,team)
+		if state then return state,label end
+		state,label=Farm.cleanSkins(p,env,cfg,data)
 		if state then return state,label end
 		state,label=Farm.summon(p,env,cfg,s,types)
 		if state then return state,label end
@@ -4975,8 +5035,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v018")
-gui:SetAttribute("Build","5633a7380a2c")
+gui:SetAttribute("Version","v019")
+gui:SetAttribute("Build","3cd2d770c7de")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
