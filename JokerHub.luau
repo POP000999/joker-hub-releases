@@ -166,7 +166,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v022",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v023",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -1029,7 +1029,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v022",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v023",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -2592,7 +2592,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v022"
+	snapshot.reader="v023"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -3977,7 +3977,6 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			end
 			if not p.valid() then say("พัก • รอปิดเมนูหรือช่องพิมพ์") schedule(p,2) return end
 			local ok,state,label,waitFor=pcall(function()
-				if p.controls.ui("HolidayRewards") then return "wait","รอปิดปฏิทิน",3 end
 				if game.PlaceId==8304191830 then
 					return Farm.work(p.controls,p,p.cfg,p.env)
 				end
@@ -6534,8 +6533,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v022")
-gui:SetAttribute("Build","d0bec62acf11")
+gui:SetAttribute("Version","v023")
+gui:SetAttribute("Build","2f6e28144f20")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
