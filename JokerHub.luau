@@ -190,7 +190,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v026",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v027",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -1666,7 +1666,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v026",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v027",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -3858,7 +3858,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v026"
+	snapshot.reader="v027"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -4610,7 +4610,7 @@ function Farm.counts(cfg,roster,defs,readGrades,visit)
 	return rows
 end
 
-function Farm.observe(player,cfg,includeUnits)
+function Farm.observe(player,cfg,includeUnits,brief)
 	local function read()
 		if not cfg.on or game.GameId~=3183403065 or game:GetService("Players").LocalPlayer~=player then return end
 		local data,core,defs
@@ -4643,6 +4643,12 @@ function Farm.observe(player,cfg,includeUnits)
 			if type(v)=="number" then result.one=dashboardCount(v) end
 		end
 		local roster=data.collection and data.collection.collection_profile_data
+		if roster and type(roster.owned_units)=="table" and next(roster.owned_units) and tonumber(roster.capacity) then
+			local n=0
+			for _ in pairs(roster.owned_units) do n+=1 end
+			result.bag={used=n,room=tonumber(roster.capacity)}
+		end
+		if brief then return result end
 		if roster and roster.loaded~=false and roster.Loaded~=false and type(roster.owned_units)=="table" and next(roster.owned_units) then
 			local visit
 			if includeUnits and type(defs)=="table" and type(roster.equipped_units)=="table" then
@@ -4786,7 +4792,7 @@ function Farm.view(player,screen)
 			out.kaiRight3="ลบ Tier • "..(#tiers>0 and table.concat(tiers,", ") or "ปิด")
 		end
 		out.kaiFooter=extra and ("Discord • "..(cfg.badUrl and "ตรวจ URL" or cfg.url and "ตั้งแล้ว" or "ว่าง")..
-			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง")..(cfg.url and "   /   แจ้งเมื่อได้เกรดหรืออีโว" or "")) or (canWarp and (active and "เริ่มแล้วใช้ Cube และ Pearls จริง" or "วาร์ปเองได้ • ปิดการสุ่มอัตโนมัติ") or "วาร์ปได้จากล็อบบี้")
+			"   /   Ping • "..(cfg.ping and "ตั้งแล้ว" or "ว่าง")..(cfg.url and "   /   แจ้งเกรด อีโว และกระเป๋าเต็ม" or "")) or (canWarp and (active and "เริ่มแล้วใช้ Cube และ Pearls จริง" or "วาร์ปเองได้ • ปิดการสุ่มอัตโนมัติ") or "วาร์ปได้จากล็อบบี้")
 	end
 	return state
 end
@@ -5177,16 +5183,275 @@ do
 	end
 end
 
+-- The farm's own window: shown in the middle of the screen in place of the HUB while the farm is in use.
+do
+	local key="JokerHubPanel27"
+	-- Kept across teleports only, so a pause, the event list and a given warning survive a place change.
+	function Farm.memory(player,value)
+		local owner=tostring(player.UserId)
+		local ok,old=pcall(function()
+			local travel=game:GetService("TeleportService")
+			if value then travel:SetTeleportSetting(key,value) return value end
+			return travel:GetTeleportSetting(key)
+		end)
+		if ok and type(old)=="table" and old.owner==owner then
+			old.log=type(old.log)=="table" and old.log or {}
+			old.bag=tonumber(old.bag) or 0
+			return old
+		end
+		return {owner=owner,bag=0,log={}}
+	end
+	-- 0 enough room, 1 ten more pulls would not fit, 2 full. A few sales do not repeat the same warning.
+	function Farm.bagLevel(old,used,room)
+		if type(used)~="number" or type(room)~="number" or room<=0 then return old end
+		local free=room-used
+		if free<=0 then return 2 end
+		if free<=10 then return math.max(old,1) end
+		return free<=15 and old or 0
+	end
+	local function comma(n)
+		if type(n)~="number" then return "—" end
+		local s=tostring(math.floor(n))
+		repeat local k s,k=s:gsub("^(%d+)(%d%d%d)","%1,%2") until k==0
+		return s
+	end
+	local function span(n)
+		n=math.max(0,math.floor(n or 0))
+		return string.format("%d:%02d:%02d",math.floor(n/3600),math.floor(n/60)%60,n%60)
+	end
+	function Farm.panel(gui,listen,act)
+		local host=gui:FindFirstChild("Viewport") or gui:FindFirstChild("SafeArea")
+		local hub=host and (host:FindFirstChild("Hub") or host:FindFirstChild("Panel"))
+		local function make(kind,parent,name,back)
+			local node=Instance.new(kind)
+			node.Name=name
+			node.BorderSizePixel=0
+			node.BackgroundTransparency=back and 0 or 1
+			if back then node.BackgroundColor3=Color3.fromHex(back) end
+			node.Parent=parent
+			return node
+		end
+		local function round(node,r)
+			local corner=Instance.new("UICorner")
+			corner.CornerRadius=UDim.new(0,r)
+			corner.Parent=node
+		end
+		local function write(parent,name,size,hue,heavy,align)
+			local node=make("TextLabel",parent,name)
+			node.Text=""
+			node.TextSize=size
+			node.TextColor3=Color3.fromHex(hue)
+			node.Font=heavy and Enum.Font.GothamBold or Enum.Font.GothamMedium
+			node.TextXAlignment=align or Enum.TextXAlignment.Left
+			node.TextTruncate=Enum.TextTruncate.AtEnd
+			node.AutoLocalize=false
+			return node
+		end
+		local function press(parent,name,label,back,hue,run)
+			local node=make("TextButton",parent,name,back)
+			node.Text=label
+			node.TextColor3=Color3.fromHex(hue)
+			node.Font=Enum.Font.GothamBold
+			node.TextSize=15
+			node.ZIndex=3
+			round(node,8)
+			listen(node.Activated,run)
+			return node
+		end
+		local box=make("Frame",gui,"FarmPanel","141417")
+		box.ZIndex=30
+		box.Active=true
+		round(box,14)
+		local edge=Instance.new("UIStroke")
+		edge.Thickness=1
+		edge.Color=Color3.fromHex("FF782D")
+		edge.Parent=box
+		local title=write(box,"Title",18,"FF9952",true)
+		title.Text="ไก่ตัน"
+		local lamp=write(box,"State",13,"7DDC9A",true,Enum.TextXAlignment.Right)
+		local now=write(box,"Status",19,"FAF9F7",true)
+		now.TextWrapped=true
+		local info=write(box,"Info",11,"B9B9C0",false)
+		local strip=make("Frame",box,"Alert","4A3212")
+		round(strip,8)
+		local stripText=write(strip,"Text",13,"FFD08A",true)
+		stripText.Position=UDim2.fromOffset(10,0)
+		local tiles={}
+		for i,name in ipairs({"Pearls","Stat Cube","กระเป๋ายูนิต","เวลาทำงาน"}) do
+			local tile=make("Frame",box,"Tile"..i,"1F1F24")
+			round(tile,8)
+			local head=write(tile,"Head",11,"99989F",false,Enum.TextXAlignment.Center)
+			head.Text=name
+			head.Position=UDim2.fromOffset(2,6)
+			head.Size=UDim2.fromOffset(91,14)
+			local value=write(tile,"Value",14,"FAF9F7",true,Enum.TextXAlignment.Center)
+			value.Position=UDim2.fromOffset(2,23)
+			value.Size=UDim2.fromOffset(91,20)
+			tiles[i]={box=tile,value=value}
+		end
+		local past=write(box,"PastHead",12,"99989F",false)
+		past.Text="เหตุการณ์ล่าสุด"
+		local lines={}
+		for i=1,3 do lines[i]=write(box,"Past"..i,13,"D6D5DA",false) end
+		local halt=press(box,"FarmStop","หยุดงาน","B3372B","FFFFFF",act.toggle)
+		local open=press(box,"FarmHub","เปิด HUB","2A2A30","FAF9F7",act.open)
+		local fold=press(box,"FarmFold","–","2A2A30","FAF9F7",act.fold)
+		local function set(node,x,y,w,h)
+			node.Visible=w~=nil
+			if w then
+				node.Position=UDim2.fromOffset(x,y)
+				node.Size=UDim2.fromOffset(math.max(1,w),math.max(1,h))
+			end
+		end
+		local shape
+		local function arrange(kind,w,h)
+			local id=kind.." "..w.." "..h
+			if shape==id then return end
+			shape=id
+			local big,bar=kind=="big",kind=="bar"
+			box.AnchorPoint=Vector2.new(.5,bar and 0 or .5)
+			box.Position=bar and UDim2.new(.5,0,0,4) or UDim2.fromScale(.5,.5)
+			box.Size=UDim2.fromOffset(w,h)
+			now.TextSize=big and 19 or 13
+			now.TextWrapped=not bar
+			halt.TextSize=big and 15 or 12
+			open.TextSize=big and 14 or 12
+			fold.Text=bar and "+" or "–"
+			set(past,20,big and 216,big and w-40 or nil,16)
+			for i,line in ipairs(lines) do set(line,20,216+i*18,big and w-40 or nil,18) end
+			for i,tile in ipairs(tiles) do set(tile.box,20+(i-1)*101,156,big and 95 or nil,50) end
+			if big then
+				set(title,20,14,120,24) set(lamp,140,14,w-202,24) set(fold,w-48,12,30,28)
+				set(now,20,50,w-40,52) set(info) set(strip,20,112,w-40,34)
+				set(halt,20,h-54,w-162,38) set(open,w-132,h-54,112,38)
+			elseif bar then
+				set(title) set(lamp) set(info) set(strip) set(open)
+				set(now,10,0,w-116,h) set(halt,w-102,4,62,h-8) set(fold,w-36,4,30,h-8)
+			else
+				set(title) set(lamp)
+				set(now,8,5,w-16,h-58) set(info,8,h-52,w-16,16) set(strip,6,h-53,w-12,18)
+				set(halt,6,h-32,w-88,26) set(open,w-78,h-32,42,26) set(fold,w-32,h-32,26,26)
+				open.Text="HUB"
+			end
+			if big then open.Text="เปิด HUB" end
+			if strip.Visible then stripText.Size=UDim2.fromOffset(w-(big and 60 or 32),big and 34 or 18) end
+			stripText.TextSize=big and 13 or 11
+		end
+		local view={box=box}
+		function view.hide()
+			box.Visible=false
+			if hub then hub.Visible=true end
+		end
+		function view.show(v)
+			local size=(host or gui).AbsoluteSize
+			local W,H=math.floor(size.X),math.floor(size.Y)
+			local kind=v.bar and "bar" or (W<460 or H<376) and "small" or "big"
+			if kind=="big" then arrange(kind,440,340)
+			elseif kind=="bar" then arrange(kind,math.clamp(W-8,150,380),34)
+			else arrange(kind,math.clamp(W-8,150,320),math.clamp(H-8,92,150)) end
+			if hub then hub.Visible=false end
+			box.Visible=true
+			lamp.Text=v.running and "● กำลังทำงาน" or "■ หยุดอยู่"
+			lamp.TextColor3=Color3.fromHex(v.running and "7DDC9A" or "FF8A7A")
+			now.Text=kind=="bar" and v.alert or v.status
+			halt.Text=v.running and (kind=="bar" and "หยุด" or "หยุดงาน") or "ทำต่อ"
+			halt.BackgroundColor3=Color3.fromHex(v.running and "B3372B" or "2E7D4A")
+			local bag=v.room and comma(v.used).."/"..comma(v.room) or "—"
+			strip.Visible=kind~="bar" and v.alert~=nil
+			stripText.Text=v.alert or ""
+			if kind=="small" then
+				info.Visible=v.alert==nil
+				info.Text="กระเป๋า "..bag.."  •  "..comma(v.pearls).." Pearls"
+			end
+			tiles[1].value.Text=comma(v.pearls)
+			tiles[2].value.Text=comma(v.all).." / "..comma(v.one)
+			tiles[3].value.Text=bag
+			tiles[3].value.TextColor3=Color3.fromHex(v.level==2 and "FF8A7A" or v.level==1 and "FFD08A" or "FAF9F7")
+			tiles[4].value.Text=v.since and span(v.since) or "—"
+			for i,line in ipairs(lines) do line.Text=v.log[i] or (i==1 and "ยังไม่มี" or "") end
+		end
+		return view
+	end
+end
+
 function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 	local driver={running=false}
-	local flag,job,session
+	local job,session
 	local manual={route={}}
+	local memo=Farm.memory(player)
+	local window,used,peek,peekAt,peeking
+	local alertText,alertUntil=nil,0
+	local captchaLabel="กรอก Captcha ในเกม"
+	local function keep() Farm.memory(player,memo) end
+	-- An event goes on the window and in its list. It stays there after a teleport.
+	local function event(text)
+		alertText,alertUntil=text,os.clock()+45
+		table.insert(memo.log,1,text)
+		while #memo.log>3 do table.remove(memo.log) end
+		keep()
+	end
+	local function checkBag(s)
+		local bag=s and s.bag
+		if not bag then return end
+		local level=Farm.bagLevel(memo.bag,bag.used,bag.room)
+		if level==memo.bag then return end
+		local worse=level>memo.bag
+		memo.bag=level
+		keep()
+		if worse then
+			local text=(level==2 and "กระเป๋ายูนิตเต็มแล้ว " or "กระเป๋ายูนิตใกล้เต็ม ")..bag.used.."/"..bag.room
+			event(text)
+			if Farm.notify then Farm.notify(player,"🎒 "..text.." • ขายยูนิตหรือเพิ่มช่อง") end
+		end
+	end
+	local function look()
+		if peeking or os.clock()<(peekAt or 0) then return end
+		peeking=true
+		local cfg=farm.cfg
+		task.spawn(function()
+			local ok,s=pcall(Farm.observe,player,cfg,false,true)
+			peeking=false
+			peekAt=os.clock()+(game.PlaceId==8304191830 and 5 or 15)
+			if gui.Parent~=root or not ok or type(s)~="table" then return end
+			peek=s
+			checkBag(s)
+		end)
+	end
+	function driver.draw()
+		local cfg=farm.cfg
+		if not used or gui.Parent~=root or not cfg.on or not cfg.autoStart or cfg.issue or not minimized() then
+			if window then window.hide() end
+			return
+		end
+		if not window then
+			window=Farm.panel(gui,listen,{
+				toggle=function() if driver.running then driver.pause() else driver.start() driver.draw() end end,
+				fold=function() memo.folded=not memo.folded or nil keep() driver.draw() end,
+				open=function() if driver.open then driver.open() end end})
+		end
+		look()
+		local s=peek or {}
+		local bag=s.bag or {}
+		local note=os.clock()<alertUntil and alertText or nil
+		if not note and memo.bag>0 and bag.room then
+			note=(memo.bag==2 and bag.used>=bag.room and "กระเป๋ายูนิตเต็ม " or "กระเป๋ายูนิตใกล้เต็ม ")..bag.used.."/"..bag.room
+		end
+		local log=memo.log
+		local waiting=session and session.evolveNote
+		if waiting then log={"รออีโว: "..waiting,log[1],log[2]} end
+		local message=farm.message or "กำลังเริ่ม"
+		-- The captcha is the player's to fill in, so the window gets out of its way.
+		local captcha=message==captchaLabel
+		window.show({running=driver.running,status=message,bar=memo.folded or captcha,alert=not captcha and note or nil,
+			pearls=s.pearls,all=s.all,one=s.one,used=bag.used,room=bag.room,level=memo.bag,log=log,
+			since=driver.running and memo.since and os.time()-memo.since or nil})
+	end
 	local function say(label)
 		if farm.message~=label then
 			farm.message=label
 			gui:SetAttribute("FarmStatus",label)
-			if flag then flag.Text="ไก่ตัน   •   "..label.."   ×" end
 		end
+		driver.draw()
 	end
 	local function stop(reason)
 		manual.nonce=nil
@@ -5196,34 +5461,18 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		if job then task.cancel(job) job=nil end
 		play.endFarm()
 		gui:SetAttribute("FarmRunning",false)
-		if flag then flag.Visible=false end
 		say(reason or "หยุดแล้ว")
 	end
 	driver.stop=stop
-	local function stopFromBadge()
-		stop()
+	-- The player's own stop. It holds across teleports until Continue is pressed.
+	function driver.pause()
+		local p=session
+		if p and p.joined and p.env and game.PlaceId==8304191830 then Farm.leaveQueue(p.env) end
+		memo.paused,memo.since=true,nil
+		keep()
+		stop("หยุดไว้ • กด ทำต่อ เมื่อพร้อม")
+		driver.draw()
 		refresh()
-	end
-	local function badge()
-		if not flag then
-			flag=Instance.new("TextButton")
-			flag.Name="FarmStop"
-			flag.Position=UDim2.fromOffset(9,87)
-			flag.Size=UDim2.fromOffset(295,31)
-			flag.BackgroundColor3=Color3.fromHex("241F1E")
-			flag.TextColor3=Color3.fromHex("FFC097")
-			flag.BorderSizePixel=0
-			flag.TextSize=14
-			flag.Font=Enum.Font.GothamBold
-			flag.TextTruncate=Enum.TextTruncate.AtEnd
-			flag.ZIndex=24
-			local corner=Instance.new("UICorner")
-			corner.CornerRadius=UDim.new(0,9)
-			corner.Parent=flag
-			flag.Parent=gui
-			listen(flag.Activated,stopFromBadge)
-		end
-		flag.Visible=true
 	end
 	local function schedule(p,delay)
 		if session~=p or job then return end
@@ -5237,7 +5486,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 			if player.Character~=p.character then stop("เปลี่ยนตัวละคร • หยุดแล้ว") return end
 			if p.controls.ui("NotificationWindows.Popups.CaptchaWindow") then
 				p.review=true
-				say("กรอก Captcha ในเกม")
+				say(captchaLabel)
 				schedule(p,2)
 				return
 			end
@@ -5246,7 +5495,7 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 				if game.PlaceId==8304191830 then
 					return Farm.work(p.controls,p,p.cfg,p.env)
 				end
-				return Farm.stage(p.controls,p,play,p.cfg,p.read,stopFromBadge)
+				return Farm.stage(p.controls,p,play,p.cfg,p.read,driver.pause)
 			end)
 			if session~=p then return end
 			if not ok or state=="stop" then
@@ -5276,13 +5525,28 @@ function Farm.driver(player,root,gui,input,play,farm,listen,minimized,refresh)
 		end
 		p.controls=Farm.controls(player,root)
 		p.env=Farm.link(player,p)
+		local tell=p.env.tell
+		if tell then p.env.tell=function(text) event(text) tell(text) end end
 		session=p
 		driver.running=true
-		badge()
+		used=true
+		memo.paused=nil
+		memo.since=memo.since or os.time()
+		keep()
 		gui:SetAttribute("FarmRunning",true)
-		say("กำลังเริ่ม • กดเพื่อหยุด")
+		say("กำลังเริ่ม")
 		schedule(p,2.5)
 		return true
+	end
+	-- When the script loads: start, or stay paused if the player stopped it before the teleport.
+	function driver.boot()
+		local cfg=farm.cfg
+		if memo.paused and cfg.on and cfg.autoStart and not cfg.issue and game.GameId==3183403065 then
+			used=true
+			say("หยุดไว้ • กด ทำต่อ เมื่อพร้อม")
+			return true
+		end
+		return driver.start()
 	end
 	function driver.warp(destination)
 		if driver.running or manual.busy or play.busy() then return end
@@ -5893,6 +6157,10 @@ do
 		return "wait",key==dailyKey and "เข้าคิวด่านรายวัน" or "เข้าคิว Summer Hunt",2
 	end
 
+	-- Stopping by hand also leaves the queue, so the game does not pull the player into a stage.
+	function Farm.leaveQueue(env)
+		task.spawn(function() env.invoke("leave_matchmaking") end)
+	end
 	function Farm.work(c,p,cfg,env)
 		p.fails=p.fails or {}
 		if p.review then
@@ -7303,7 +7571,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		gui:SetAttribute("AutoRounds",0)
 		requestId+=1
 		tried={}
-		flag.Visible=minimized()
+		flag.Visible=minimized() and not borrowed
 		report(placingOn and "Auto Play" or "Auto Upgrade","ย่อหน้าต่างเพื่อเริ่มทำงาน")
 		schedule(.55)
 		return true
@@ -8093,7 +8361,7 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 				roundSeen=workspace:FindFirstChild("_UNITS")
 			end
 			local mini=minimized()
-			if flag then flag.Visible=mini end
+			if flag then flag.Visible=mini and not borrowed end
 			if not mini or working then schedule(.8) return end
 			local id=requestId
 			working=true
@@ -10158,8 +10426,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v026")
-gui:SetAttribute("Build","0549549121b0")
+gui:SetAttribute("Version","v027")
+gui:SetAttribute("Build","510dbae7c3ad")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
@@ -10383,7 +10651,9 @@ draw=function(animate)
 	panel.Parent=card
 	for id,pane in pairs(panes) do pane.CanvasPosition=Vector2.new(0,offsets[id] or 0) end
 	resize(animate)
+	farm.driver.draw()
 end
+farm.driver.open=function() handle("restore") end
 
 listen(svcInput.InputBegan,function(e,consumed)
 	if disposed or svcInput:GetFocusedTextBox() then return end
@@ -10436,10 +10706,11 @@ listen(svcRun.RenderStepped,function(dt)
 		frames,interval=0,0
 		web.poll()
 		modes.poll()
+		farm.driver.draw()
 		update()
 	end
 end)
 gui.Parent=root
 web.start()
-if farm.cfg.on and farm.cfg.autoStart and farm.driver.start() or modes.wanted() then mini=true end
+if farm.cfg.on and farm.cfg.autoStart and farm.driver.boot() or modes.wanted() then mini=true end
 adjust()
