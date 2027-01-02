@@ -190,7 +190,7 @@ local shapes = {
 	{"txt",262,139,182,64,"JOKER",46,"FAF9F7","black","left",0,""},
 	{"txt",442,139,136,64,"HUB",46,"FF782D","black","left",0,""},
 	{"box",569,160,54,25,7,"302119","58321E",0,1,"",0},
-	{"txt",570,160,52,25,"v027",13,"FFA269","bold","center",0,""},
+	{"txt",570,160,52,25,"v028",13,"FFA269","bold","center",0,""},
 	{"box",264,217,153,43,10,"FF9952","",0,1,"FF782D",75},
 	{"txt",269,217,117,43,"ปรับแต่ง UI",16,"17100D","bold","center",0,""},
 	{"box",386.821,237.675,14.358,1.65,0.825,"17100D","",0,1,"",0},
@@ -1666,7 +1666,7 @@ local shapes = {
 	{"box",1,1,428,678,19,"141417","434348",0,1,"",0},
 	{"box",2,605,426,1,0,"303035","",0,1,"",0},
 	{"box",209,23,53,25,7,"302119","58321E",0,1,"",0},
-	{"txt",210,23,51,25,"v027",13,"FFA269","bold","center",0,""},
+	{"txt",210,23,51,25,"v028",13,"FFA269","bold","center",0,""},
 	{"box",2,65,426,1,0,"303035","",0,1,"",0},
 	{"hit",4,4,315,58,0,"drag","ลากหน้าต่าง"},
 	{"box",345.69,34.0833,12.62,1.8333,0.9167,"C6C4C8","",0,1,"",0},
@@ -3858,7 +3858,7 @@ local function readDashboard(player, playerGui, placeId, balances, light)
 		scan(root,0,nil)
 		return best,not ambiguous and generic or nil,lv
 	end
-	snapshot.reader="v027"
+	snapshot.reader="v028"
 	local empty={}
 	for slot=1,6 do
 		local cell=path(bar,tostring(slot))
@@ -4765,7 +4765,7 @@ function Farm.view(player,screen)
 		out.kaiAll=num(s.all).." / "..num(cfg.rollAt)
 		out.kaiOne=num(s.one).." / "..num(cfg.rollAt)
 		out.kaiGoal=cfg.rank.." ขึ้นไป 1 ค่า"
-		out.kaiPath="วาง "..cfg.pct.."%"
+		out.kaiPath="คิล 100% • อื่น "..cfg.pct.."%"
 		out.kaiReadiness=not cfg.on and "แสดงค่าอ้างอิง" or
 			((s.all or 0)>=cfg.rollAt or (not active or cfg.perfect) and (s.one or 0)>=cfg.rollAt) and "ถึงเกณฑ์ Cube" or
 			(s.all and s.one and "ยังไม่ถึงเกณฑ์ Cube" or "รอยอด Cube")
@@ -4814,6 +4814,9 @@ function Farm.teamPlan(snapshot)
 		local unit = snapshot.slots[slot]
 		if unit and eligible > 0 and slot <= 3 and unit.base and not unit.evolved and unit.kills < unit.goal then
 			counts[slot] = kills[unit.base] > 1 and 1 or 6
+		elseif unit and eligible > 0 and slot >= 4 and unit.evolved and unit.base and not kills[unit.base] then
+			-- An evolved unit of a kind that is not being farmed helps with damage.
+			counts[slot] = 6
 		elseif unit and eligible == 0 and slot >= 4 then
 			counts[slot] = 6
 		end
@@ -4824,7 +4827,8 @@ function Farm.teamPlan(snapshot)
 			if snapshot.slots[slot] then counts[slot] = 6 end
 		end
 	end
-	return counts, eligible > 0
+	-- Kill slots stand at the gate, before the helpers. -1 keeps the configured place.
+	return counts, eligible > 0, eligible > 0 and {100,100,100,-1,-1,-1} or nil
 end
 
 function Farm.choose(settings, snapshot, batch)
@@ -5122,13 +5126,14 @@ function Farm.stage(c,p,play,settings,read,stop)
 	if not snapshot or not snapshot.slots or not snapshot.targets or not next(snapshot.targets) then
 		return "wait","รอทีมในด่าน",3
 	end
-	local plan,kills=Farm.teamPlan(snapshot)
+	local plan,kills,near=Farm.teamPlan(snapshot)
 	p.daily=here=="daily"
 	if p.daily then
 		local strong=snapshot.slots[4] or snapshot.slots[5] or snapshot.slots[6]
 		plan=strong and {0,0,0,6,6,6} or {6,6,6,6,6,6}
+		near=nil
 	end
-	if not play.beginFarm(plan,settings.pct,stop) then return "wait","รอแผนที่และทีม",2 end
+	if not play.beginFarm(plan,settings.pct,stop,near) then return "wait","รอแผนที่และทีม",2 end
 	p.managed=true
 	return "wait",p.daily and "ด่านรายวัน" or kills and "Summer Hunt • เก็บคิล" or "Summer Hunt • เก็บหอย",2
 end
@@ -7589,12 +7594,13 @@ local function autoPlay(root,gui,input,run,listen,minimized,refresh)
 		updateSlider()
 		prefsChanged()
 	end
-	function play.beginFarm(plan,pct,cancel)
+	function play.beginFarm(plan,pct,cancel,near)
 		if borrowed or active or closed or not stageLane() then return false end
 		if not table.find(plan,1) and not table.find(plan,6) then return false end
 		borrowed={order=order,counts=counts,levels=levels,percent=percent,skip=skip,focus=focus,rules=rules,slots=slots}
 		focus=Farm.config().focus
 		rules,slots=Tactics.freshRules(),Tactics.freshSlots()
+		for i,at in ipairs(near or {}) do slots[i].pct=at end
 		order,counts,levels,percent,skip={1,2,3,4,5,6},table.clone(plan),{15,15,15,15,15,15},pct,true
 		play.cancelFarm=cancel
 		placingOn,upgrade=true,true
@@ -10426,8 +10432,8 @@ local gui = element("ScreenGui", {
 	ZIndexBehavior=Enum.ZIndexBehavior.Sibling, ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
 }, nil)
 gui:SetAttribute("JokerHub",true)
-gui:SetAttribute("Version","v027")
-gui:SetAttribute("Build","510dbae7c3ad")
+gui:SetAttribute("Version","v028")
+gui:SetAttribute("Build","fe184e85eae5")
 local unload = element("BindableEvent",{Name="Unload"},gui)
 local area = element("Frame",{Name="Viewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},gui)
 local card = element("Frame",{Name="Hub",Active=true,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1},area)
